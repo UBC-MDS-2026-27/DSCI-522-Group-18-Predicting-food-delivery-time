@@ -2288,7 +2288,7 @@ var requirejs,require,define;(function(global,setTimeout){var req,s,head,baseEle
 </header>
 
 
-<div id="47f6b052" class="cell" data-execution_count="1">
+<div id="setup" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> altair <span class="im">as</span> alt</span>
@@ -2314,7 +2314,7 @@ var requirejs,require,define;(function(global,setTimeout){var req,s,head,baseEle
 <p>Each row in this dataset represents a single food delivery order, and the response variable is the recorded delivery duration in minutes (<code>Time_taken(min)</code>).</p>
 <p>We use these observations to investigate whether delivery times can be predicted accurately from the characteristics of the food orders along with external conditions. The original dataset can be found <a href="https://www.kaggle.com/datasets/gauravmalik26/food-delivery-dataset">here</a>.</p>
 <p>We downloaded the data using the KaggleHub Python package and saved the raw CSV files under <code>data/raw/</code> directory to support reproducibility.</p>
-<div id="3eaa447c" class="cell" data-execution_count="2">
+<div id="data-folders" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> kagglehub</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> shutil</span>
@@ -2330,7 +2330,7 @@ var requirejs,require,define;(function(global,setTimeout){var req,s,head,baseEle
 </div>
 <section id="downloading-the-data" class="level3">
 <h3 class="anchored" data-anchor-id="downloading-the-data">Downloading the Data</h3>
-<div id="394b850d" class="cell" data-execution_count="3">
+<div id="download-data" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Download the original data into data/raw/</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>dataset_path <span class="op">=</span> Path(kagglehub.dataset_download(<span class="st">&quot;gauravmalik26/food-delivery-dataset/versions/1&quot;</span>))</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -2348,7 +2348,7 @@ var requirejs,require,define;(function(global,setTimeout){var req,s,head,baseEle
 </section>
 <section id="inspecting-the-data" class="level3">
 <h3 class="anchored" data-anchor-id="inspecting-the-data">Inspecting the Data</h3>
-<div id="3d834c97" class="cell" data-execution_count="4">
+<div id="data-shapes" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;Original train shape:&quot;</span>, raw_train.shape)</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;Original test shape:&quot;</span>, raw_test.shape)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -2369,7 +2369,7 @@ Original test columns:
 </div>
 </div>
 <p>The original idea here was to merge the given train and test sets if the shapes of the two dataframes were compatible. However, after inspection, we can see that the raw test dataset does not have the target variable of <code>Time_taken(min)</code>. Therefore, we will use the original training dataset as our complete labelled dataset and partition it into training and test sets for our analysis.</p>
-<div id="76e2302f" class="cell" data-execution_count="5">
+<div id="combine-data" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>full_data <span class="op">=</span> raw_train.copy()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
@@ -2378,7 +2378,7 @@ Original test columns:
 <h2 class="anchored" data-anchor-id="analysis">Analysis</h2>
 <section id="splitting-the-data" class="level3">
 <h3 class="anchored" data-anchor-id="splitting-the-data">Splitting the data</h3>
-<div id="5384900d" class="cell" data-execution_count="6">
+<div id="split-dates" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Parse dates to determine the chronological split</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>order_dates <span class="op">=</span> pd.to_datetime(</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    full_data[<span class="st">&quot;Order_Date&quot;</span>].astype(<span class="st">&quot;string&quot;</span>).<span class="bu">str</span>.strip(),</span>
@@ -2398,7 +2398,7 @@ Missing dates: 0</code></pre>
 </div>
 </div>
 <p>Before any exploration, we hold out the last 11 days of orders (from March 27, 2022, about 25% of the data) as the test set. Splitting by date rather than at random means the model is evaluated on orders placed after every order it learned from, as it would be when used in practice. The test set is not used again until the final evaluation.</p>
-<div id="22b183fa" class="cell" data-execution_count="7">
+<div id="split-data" class="cell" data-execution_count="7">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> full_data[<span class="st">&quot;ID&quot;</span>].is_unique, <span class="st">&quot;An order ID appears twice and could land in both sets&quot;</span></span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>full_data[<span class="st">&quot;Order_Date&quot;</span>] <span class="op">=</span> pd.to_datetime(</span>
@@ -2427,7 +2427,7 @@ Test set: 11,551 orders (Mar 27 to Apr 06)</code></pre>
 <h3 class="anchored" data-anchor-id="clean-the-data">Clean the data</h3>
 <p>The training and test datasets were both cleaned separately using the same transformations. We standardized formats, derived straight-line delivery distance, and removed duplicate rows and rows missing an order date or delivery time. Placeholder coordinates (values near zero) yield a missing distance.</p>
 <p>We save the cleaned data to <code>data/processed/</code> folder in <code>train.csv</code> and <code>test.csv</code>.</p>
-<div id="208b079d" class="cell" data-execution_count="8">
+<div id="haversine" class="cell" data-execution_count="8">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> haversine_km(lat1, lon1, lat2, lon2):</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Computes the straight-line distance between two locations (using latitude and longitude) in kilometres.&quot;&quot;&quot;</span></span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    lat1, lon1, lat2, lon2 <span class="op">=</span> <span class="bu">map</span>(np.radians, (lat1, lon1, lat2, lon2))</span>
@@ -2436,7 +2436,7 @@ Test set: 11,551 orders (Mar 27 to Apr 06)</code></pre>
 <span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">6371</span> <span class="op">*</span> <span class="dv">2</span> <span class="op">*</span> np.arcsin(np.sqrt(a))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>We define a cleaning function to be used on both train and test sets.</p>
-<div id="bb83e115" class="cell" data-execution_count="9">
+<div id="clean-function" class="cell" data-execution_count="9">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> clean_data(data):</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    df <span class="op">=</span> data.copy()</span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -2482,7 +2482,7 @@ Test set: 11,551 orders (Mar 27 to Apr 06)</code></pre>
 <span id="cb12-43"><a href="#cb12-43" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-44"><a href="#cb12-44" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> cleaned</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="e10fa7e2" class="cell" data-execution_count="10">
+<div id="clean-data" class="cell" data-execution_count="10">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>train_clean <span class="op">=</span> clean_data(train_df)</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>test_clean <span class="op">=</span> clean_data(test_df)</span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -3019,7 +3019,7 @@ Figure 6: Median delivery time by order type in the training dataset.
 <h2 class="anchored" data-anchor-id="models">Models</h2>
 <p>We predict delivery time in minutes from information that is known when an order is dispatched: courier age, rating and vehicle, the number of deliveries the courier is carrying, straight-line distance, order hour, day of the week, weather, traffic, order type, festival and area type. We first remove the orders with impossible courier details (age 15 or 50, or a rating of 1 or 6).</p>
 <p>We judge models by mean absolute error (MAE), the average number of minutes a prediction is off by, because it is easy to interpret for an estimated delivery time. To choose between models without touching the test set, we hold out the last week of the training data (March 20 to 26) as a validation set, again so that models are evaluated on later orders than they learned from. Each model is a pipeline that fills in missing values (the median for numeric inputs, plus an indicator of which values were missing, and a “Missing” category for categorical inputs), scales numeric inputs and one-hot encodes categorical inputs. These steps are learned from the training rows only.</p>
-<div id="f75b6b2d" class="cell" data-execution_count="20">
+<div id="model-setup" class="cell" data-execution_count="20">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.compose <span class="im">import</span> make_column_transformer</span>
 <span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.impute <span class="im">import</span> SimpleImputer</span>
 <span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> LinearRegression</span>
