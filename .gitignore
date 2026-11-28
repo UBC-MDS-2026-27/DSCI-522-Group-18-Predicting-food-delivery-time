@@ -7,3 +7,4 @@ __pycache__/
 **/*.quarto_ipynb
 
 milestones/
+data/raw/*.csv
