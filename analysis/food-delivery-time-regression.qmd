@@ -274,7 +274,7 @@ missing_summary = pd.DataFrame({
     "Missing (%)": train_clean.isna().mean() * 100
 })
 
-missing_summary.sort_values("Missing Count", ascending=False).round(2)
+missing_summary.sort_values("Missing Count", ascending=False, kind="stable").round(2)
 ```
 We see from @tbl-missing-values that the straight-line distance has the highest proportion of missing observations (8.54%) followed by rating (4.36%), age (4.07%) and order hour (3.85%). All remaining predictors have less than 3% missing values. Since all predictors have a relatively low proportion of missing observations, we'll retain these features for regression modelling. However, the missing numerical and categorical values will be imputed within the modelling pipeline.
 
