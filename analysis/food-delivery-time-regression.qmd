@@ -502,7 +502,7 @@ tuning = pd.DataFrame({
     "Minimum leaf size": tree_search.cv_results_["param_decisiontreeregressor__min_samples_leaf"],
     "Validation MAE (min)": -tree_search.cv_results_["mean_test_score"],
 })
-tuning.fillna({"Maximum depth": "Unlimited"}).nsmallest(5, "Validation MAE (min)").style.format(precision=2).hide()
+tuning.fillna({"Maximum depth": "Unlimited"}).nsmallest(5, "Validation MAE (min)").style.set_uuid("tuning").format(precision=2).hide()
 ```
 
 # Results
