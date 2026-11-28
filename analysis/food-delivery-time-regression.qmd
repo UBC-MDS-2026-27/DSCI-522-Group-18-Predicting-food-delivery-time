@@ -62,6 +62,7 @@ PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
 ### Downloading the Data
 ```{python}
+#| output: false
 # Download the original data into data/raw/
 dataset_path = Path(kagglehub.dataset_download("gauravmalik26/food-delivery-dataset/versions/1"))
 
