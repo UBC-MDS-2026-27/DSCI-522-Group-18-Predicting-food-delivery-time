@@ -8,3 +8,4 @@ __pycache__/
 
 milestones/
 data/raw/*.csv
+analysis/*.html
