@@ -13,6 +13,7 @@ format:
 ---
 
 ```{python}
+#| label: setup
 import numpy as np
 import pandas as pd
 import altair as alt
@@ -46,6 +47,7 @@ We use these observations to investigate whether delivery times can be predicted
 We downloaded the data using the KaggleHub Python package and saved the raw CSV files under `data/raw/` directory to support reproducibility.
 
 ```{python}
+#| label: data-folders
 from pathlib import Path
 import kagglehub
 import shutil
@@ -62,6 +64,8 @@ PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
 ### Downloading the Data
 ```{python}
+#| label: download-data
+#| output: false
 # Download the original data into data/raw/
 dataset_path = Path(kagglehub.dataset_download("gauravmalik26/food-delivery-dataset/versions/1"))
 
@@ -80,6 +84,7 @@ raw_test = pd.read_csv(RAW_DIR / 'test.csv')
 
 ### Inspecting the Data
 ```{python}
+#| label: data-shapes
 
 print("Original train shape:", raw_train.shape)
 print("Original test shape:", raw_test.shape)
@@ -94,6 +99,7 @@ print(raw_test.columns.tolist())
 The original idea here was to merge the given train and test sets if the shapes of the two dataframes were compatible. However, after inspection, we can see that the raw test dataset does not have the target variable of `Time_taken(min)`. Therefore, we will use the original training dataset as our complete labelled dataset and partition it into training and test sets for our analysis. 
 
 ```{python}
+#| label: combine-data
 full_data = raw_train.copy()
 ```
 
@@ -104,6 +110,7 @@ full_data = raw_train.copy()
 ### Splitting the data
 
 ```{python}
+#| label: split-dates
 # Parse dates to determine the chronological split
 order_dates = pd.to_datetime(
     full_data["Order_Date"].astype("string").str.strip(),
@@ -121,6 +128,7 @@ Before any exploration, we hold out the last 11 days of orders (from March 27, 2
 
 
 ```{python}
+#| label: split-data
 assert full_data["ID"].is_unique, "An order ID appears twice and could land in both sets"
 
 full_data["Order_Date"] = pd.to_datetime(
@@ -149,6 +157,7 @@ We save the cleaned data to `data/processed/` folder in `train.csv` and `test.cs
 
 
 ```{python}
+#| label: haversine
 
 def haversine_km(lat1, lon1, lat2, lon2):
     """Computes the straight-line distance between two locations (using latitude and longitude) in kilometres."""
@@ -161,6 +170,7 @@ def haversine_km(lat1, lon1, lat2, lon2):
 
 We define a cleaning function to be used on both train and test sets.
 ```{python}
+#| label: clean-function
 def clean_data(data):
     df = data.copy()
 
@@ -196,7 +206,7 @@ def clean_data(data):
     coords = coords.where((coords >= 1).all(axis=1), axis=0)  # Placeholder coordinates become missing
 
     # Calculate distances
-    df["dist_km"] = haversine_km(*(coords[col] for col in coord_cols))
+    df["dist_km"] = haversine_km(*(coords[col] for col in coord_cols)).round(6)
 
     processed_cols = ["ID", "Age", "Rating", "Vehicle_condition", "Type_of_vehicle", "multiple_deliveries",
                   "Weatherconditions", "Road_traffic_density", "Type_of_order", "Festival", "City",
@@ -208,6 +218,7 @@ def clean_data(data):
 ```
 
 ```{python}
+#| label: clean-data
 train_clean = clean_data(train_df)
 test_clean = clean_data(test_df)
 
@@ -263,7 +274,7 @@ missing_summary = pd.DataFrame({
     "Missing (%)": train_clean.isna().mean() * 100
 })
 
-missing_summary.sort_values("Missing Count", ascending=False).round(2)
+missing_summary.sort_values("Missing Count", ascending=False, kind="stable").round(2)
 ```
 We see from @tbl-missing-values that the straight-line distance has the highest proportion of missing observations (8.54%) followed by rating (4.36%), age (4.07%) and order hour (3.85%). All remaining predictors have less than 3% missing values. Since all predictors have a relatively low proportion of missing observations, we'll retain these features for regression modelling. However, the missing numerical and categorical values will be imputed within the modelling pipeline.
 
@@ -428,6 +439,7 @@ We predict delivery time in minutes from information that is known when an order
 We judge models by mean absolute error (MAE), the average number of minutes a prediction is off by, because it is easy to interpret for an estimated delivery time. To choose between models without touching the test set, we hold out the last week of the training data (March 20 to 26) as a validation set, again so that models are evaluated on later orders than they learned from. Each model is a pipeline that fills in missing values (the median for numeric inputs, plus an indicator of which values were missing, and a "Missing" category for categorical inputs), scales numeric inputs and one-hot encodes categorical inputs. These steps are learned from the training rows only.
 
 ```{python}
+#| label: model-setup
 from sklearn.compose import make_column_transformer
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LinearRegression
@@ -501,7 +513,7 @@ tuning = pd.DataFrame({
     "Minimum leaf size": tree_search.cv_results_["param_decisiontreeregressor__min_samples_leaf"],
     "Validation MAE (min)": -tree_search.cv_results_["mean_test_score"],
 })
-tuning.fillna({"Maximum depth": "Unlimited"}).nsmallest(5, "Validation MAE (min)").style.format(precision=2).hide()
+tuning.fillna({"Maximum depth": "Unlimited"}).nsmallest(5, "Validation MAE (min)").style.set_uuid("tuning").format(precision=2).hide()
 ```
 
 # Results
