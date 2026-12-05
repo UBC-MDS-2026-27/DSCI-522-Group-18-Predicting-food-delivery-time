@@ -1,0 +1,288 @@
+"""Compare delivery-time regressors, tune a decision tree, and save test results."""
+
+from pathlib import Path
+
+import click
+import joblib
+import numpy as np
+import pandas as pd
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
+from sklearn.base import clone
+from sklearn.compose import make_column_transformer
+from sklearn.impute import SimpleImputer
+from sklearn.inspection import permutation_importance
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error, r2_score
+from sklearn.model_selection import GridSearchCV, PredefinedSplit, cross_val_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.svm import SVR
+from sklearn.tree import DecisionTreeRegressor
+
+import utils
+
+NUMERIC_COLS = [
+    "Age",
+    "Rating",
+    "Vehicle_condition",
+    "multiple_deliveries",
+    "dist_km",
+    "order_hour",
+    "dow",
+]
+CATEGORICAL_COLS = [
+    "Weatherconditions",
+    "Road_traffic_density",
+    "Type_of_vehicle",
+    "Type_of_order",
+    "Festival",
+    "City",
+]
+FEATURES = NUMERIC_COLS + CATEGORICAL_COLS
+FEATURE_LABELS = {
+    "Age": "Courier age",
+    "Rating": "Courier rating",
+    "Vehicle_condition": "Vehicle condition",
+    "multiple_deliveries": "Multiple deliveries",
+    "dist_km": "Distance",
+    "order_hour": "Order hour",
+    "dow": "Day of the week",
+    "Weatherconditions": "Weather",
+    "Road_traffic_density": "Traffic density",
+    "Type_of_vehicle": "Vehicle type",
+    "Type_of_order": "Order type",
+    "Festival": "Festival",
+    "City": "Area type",
+}
+
+
+def drop_impossible(data: pd.DataFrame) -> pd.DataFrame:
+    """Drop orders with courier ages of 15 or 50 or ratings of 1 or 6.
+
+    Keep orders with missing ages or ratings for imputation during training.
+
+    Args:
+        data: Delivery records with Age and Rating columns.
+
+    Returns:
+        The remaining orders with their original index.
+    """
+    return data.loc[~(data["Age"].isin([15, 50]) | data["Rating"].isin([1, 6]))]
+
+
+def save_importance(
+    model: Any,
+    X_test: pd.DataFrame,
+    y_test: pd.Series,
+    seed: int,
+    output_path: Path | str,
+) -> None:
+    """Plot how shuffling the eight most important inputs changes test MAE.
+
+    Use up to 2,000 test orders and shuffle each input five times.
+
+    Args:
+        model: Fitted model used to predict delivery time.
+        X_test: Test data with the delivery model's input columns.
+        y_test: Actual delivery times indexed to match X_test.
+        seed: Random seed for sampling orders and shuffling columns.
+        output_path: Where to save the chart. The parent directory must exist.
+
+    Returns:
+        None.
+    """
+    sample = X_test.sample(n=min(2000, len(X_test)), random_state=seed)
+    importance = permutation_importance(
+        model,
+        sample,
+        y_test.loc[sample.index],
+        scoring="neg_mean_absolute_error",
+        n_repeats=5,
+        random_state=seed,
+    )
+    top = (
+        pd.Series(importance.importances_mean, index=FEATURES)
+        .rename(FEATURE_LABELS)
+        .nlargest(8)
+        .sort_values()
+    )
+
+    fig = Figure(figsize=(7, 4), layout="constrained")
+    FigureCanvasAgg(fig)
+    ax = fig.subplots()
+    ax.barh(top.index, top)
+    ax.set_xlabel("Increase in MAE after shuffling (min)")
+    fig.savefig(output_path, dpi=150)
+
+
+@click.command()
+@click.option(
+    "--train-input",
+    type=click.Path(path_type=Path, exists=True, dir_okay=False),
+    default=utils.TRAIN_CLEAN,
+    show_default=True,
+    help="Cleaned training CSV.",
+)
+@click.option(
+    "--test-input",
+    type=click.Path(path_type=Path, exists=True, dir_okay=False),
+    default=utils.TEST_CLEAN,
+    show_default=True,
+    help="Cleaned held-out test CSV.",
+)
+@click.option(
+    "--output-dir",
+    type=click.Path(path_type=Path, file_okay=False),
+    default=utils.RESULTS_DIR,
+    show_default=True,
+    help="Directory for score tables and the permutation importance PNG.",
+)
+@click.option(
+    "--model-output",
+    type=click.Path(path_type=Path, dir_okay=False),
+    default="models/delivery_time_model.joblib",
+    show_default=True,
+    help="Output path for the fitted preprocessing and tuned tree pipeline.",
+)
+@click.option(
+    "--seed",
+    type=click.IntRange(0, 2**32 - 1),
+    default=0,
+    show_default=True,
+    help="Seed for the decision trees, test sampling, and permutations.",
+)
+def main(
+    train_input: Path,
+    test_input: Path,
+    output_dir: Path,
+    model_output: Path,
+    seed: int,
+) -> None:
+    """Compare delivery-time models and save the tuned tree and evaluation results.
+
+    Use training orders from March 20, 2022 onward for validation. Save
+    validation and test scores, tree tuning results, and a feature importance plot.
+
+    Args:
+        train_input: Cleaned training CSV with dates, features, and delivery times.
+        test_input: Cleaned test CSV with the same columns.
+        output_dir: Directory for the evaluation tables and feature importance plot.
+        model_output: Where to save the tuned tree and its preprocessing pipeline.
+        seed: Random seed for the trees and the feature importance plot.
+
+    Returns:
+        None.
+
+    Raises:
+        click.ClickException: Invalid training dates, an empty fit or validation
+            split, or fewer than two test orders after filtering.
+    """
+    model_train = drop_impossible(pd.read_csv(train_input, parse_dates=["date"]))
+    model_test = drop_impossible(pd.read_csv(test_input, parse_dates=["date"]))
+    X_train, y_train = model_train[FEATURES], model_train["target"]
+    X_test, y_test = model_test[FEATURES], model_test["target"]
+
+    if not pd.api.types.is_datetime64_any_dtype(model_train["date"]):
+        raise click.ClickException("Training dates could not be parsed.")
+    # Fold 0 is the last week of training; earlier orders are only used for fitting.
+    is_validation = model_train["date"] >= pd.Timestamp("2022-03-20")
+    if not is_validation.any() or is_validation.all():
+        raise click.ClickException(
+            "Training data must cover both sides of March 20, 2022."
+        )
+    if len(X_test) < 2:
+        raise click.ClickException(
+            "At least two test orders are required to compute R²."
+        )
+    validation = PredefinedSplit(np.where(is_validation, 0, -1))
+
+    preprocessor = make_column_transformer(
+        (
+            make_pipeline(
+                SimpleImputer(strategy="median", add_indicator=True), StandardScaler()
+            ),
+            NUMERIC_COLS,
+        ),
+        (
+            make_pipeline(
+                SimpleImputer(strategy="constant", fill_value="Missing"),
+                OneHotEncoder(handle_unknown="ignore"),
+            ),
+            CATEGORICAL_COLS,
+        ),
+    )
+    pipelines = {
+        name: make_pipeline(clone(preprocessor), estimator)
+        for name, estimator in {
+            "Linear regression (baseline)": LinearRegression(),
+            "Decision tree": DecisionTreeRegressor(random_state=seed),
+            "SVR": SVR(),
+        }.items()
+    }
+    validation_mae = {
+        name: -cross_val_score(
+            pipeline, X_train, y_train, cv=validation, scoring="neg_mean_absolute_error"
+        ).mean()
+        for name, pipeline in pipelines.items()
+    }
+
+    tree_search = GridSearchCV(
+        pipelines["Decision tree"],
+        param_grid={
+            "decisiontreeregressor__max_depth": [10, 15, 20, None],
+            "decisiontreeregressor__min_samples_leaf": [20, 40, 60, 100],
+        },
+        cv=validation,
+        scoring="neg_mean_absolute_error",
+    )
+    tree_search.fit(X_train, y_train)
+    tuning = pd.DataFrame(
+        {
+            "Maximum depth": [
+                params["decisiontreeregressor__max_depth"] or "Unlimited"
+                for params in tree_search.cv_results_["params"]
+            ],
+            "Minimum leaf size": tree_search.cv_results_[
+                "param_decisiontreeregressor__min_samples_leaf"
+            ],
+            "Validation MAE (min)": -tree_search.cv_results_["mean_test_score"],
+        }
+    ).sort_values("Validation MAE (min)", kind="stable")
+
+    fitted = {
+        name: pipeline.fit(X_train, y_train) for name, pipeline in pipelines.items()
+    }
+    fitted["Tuned decision tree"] = tree_search.best_estimator_
+
+    scores = []
+    for name, model in fitted.items():
+        predictions = model.predict(X_test)
+        scores.append(
+            {
+                "Model": name,
+                "Test MAE (min)": mean_absolute_error(y_test, predictions),
+                "R²": r2_score(y_test, predictions),
+            }
+        )
+    test_scores = pd.DataFrame(scores).sort_values("Test MAE (min)")
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    model_output.parent.mkdir(parents=True, exist_ok=True)
+    pd.Series(validation_mae, name="Validation MAE (min)").rename_axis("Model").to_csv(
+        output_dir / "validation_mae.csv"
+    )
+    tuning.to_csv(output_dir / "tuning.csv", index=False)
+    test_scores.to_csv(output_dir / "test_scores.csv", index=False)
+    save_importance(
+        tree_search.best_estimator_,
+        X_test,
+        y_test,
+        seed,
+        output_dir / "permutation_importance.png",
+    )
+    joblib.dump(tree_search.best_estimator_, model_output)
+
+
+if __name__ == "__main__":
+    main()
