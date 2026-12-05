@@ -37,15 +37,55 @@ Install and start [Docker Desktop](https://www.docker.com/products/docker-deskto
    docker compose pull
    ```
 
-3. Run the analysis and render the report.
+3. Run the whole analysis and render the report. The [`run_analysis.sh`](run_analysis.sh) script runs every step below in order inside one container. It needs internet access to download the data from Kaggle, but not a Kaggle account or API token, and it stops at the first step that fails.
 
    ```sh
-   docker compose run --rm analysis-env uv run quarto render
+   docker compose run --rm analysis-env bash run_analysis.sh
    ```
 
-   Docker removes the one-off container when the command exits. The rendered HTML stays in your project folder.
+   When it finishes, open `analysis/food-delivery-time-regression.html` in a web browser to read the report. The container is removed when the command finishes, and all the files that the scripts write stay in your project folder.
 
-Rendering writes `analysis/food-delivery-time-regression.html`. It requires internet access to retrieve the public Food Delivery Dataset using `kagglehub`. The source CSVs go to `data/raw/` and the cleaned training and test CSVs go to `data/processed/`. You can download the dataset without a Kaggle account or API token.
+#### Run each step separately
+
+You can also run the scripts one at a time, for example to rerun a single step or to see what each one does. These are the same commands that `run_analysis.sh` runs, in the same order. Run them after steps 1 and 2 above, in this order, because each script reads the files that the previous one saved.
+
+1. Download the raw data. This script downloads version 1 of the public Food Delivery Dataset from Kaggle and saves its original CSV files in `data/raw/`.
+
+   ```sh
+   docker compose run --rm analysis-env uv run --locked python scripts/download_data.py --dataset gauravmalik26/food-delivery-dataset/versions/1 --output-dir data/raw
+   ```
+
+2. Split the orders by date. Orders placed before March 27, 2022 become the training set, and later orders become the test set.
+
+   ```sh
+   docker compose run --rm analysis-env uv run --locked python scripts/split_data.py --input data/raw/train.csv --train-output data/processed/delivery_train_split.csv --test-output data/processed/delivery_test_split.csv
+   ```
+
+3. Clean both sets. This script standardizes the columns, derives the delivery distance, order hour and day of the week, and saves the cleaned training and test CSVs.
+
+   ```sh
+   docker compose run --rm analysis-env uv run --locked python scripts/clean_data.py --train-input data/processed/delivery_train_split.csv --test-input data/processed/delivery_test_split.csv --train-output data/processed/delivery_train_clean.csv --test-output data/processed/delivery_test_clean.csv
+   ```
+
+4. Explore the training data. This script saves the report's summary tables as CSV files and its exploratory figures as PNG files in `results/`. It uses only the training set.
+
+   ```sh
+   docker compose run --rm analysis-env uv run --locked python scripts/exploratory_analysis.py --input data/processed/delivery_train_clean.csv --output-dir results --seed 522
+   ```
+
+5. Train and evaluate the models. This script compares the models on a validation week, tunes the decision tree, scores every model on the test set, and saves the result tables and the feature importance figure in `results/`. It also saves the tuned model to `models/delivery_time_model.joblib`.
+
+   ```sh
+   docker compose run --rm analysis-env uv run --locked python scripts/train_model.py --train-input data/processed/delivery_train_clean.csv --test-input data/processed/delivery_test_clean.csv --output-dir results --model-output models/delivery_time_model.joblib --seed 0
+   ```
+
+6. Render the report. Quarto reads the saved tables and figures from `results/` and writes `analysis/food-delivery-time-regression.html`, which you can open in a web browser.
+
+   ```sh
+   docker compose run --rm analysis-env uv run --locked quarto render
+   ```
+
+Each command starts a new container and removes it when the command finishes, so you do not need to stop anything afterwards.
 
 ## Contributing and community guidelines
 
@@ -56,7 +96,7 @@ Rendering writes `analysis/food-delivery-time-regression.html`. It requires inte
 
 - Report and other non-code materials: CC BY-NC-ND 4.0
 - Code: MIT
-- [Food Delivery Dataset](https://www.kaggle.com/datasets/gauravmalik26/food-delivery-dataset) (Gaurav Malik): Kaggle lists the license as "Other (specified in description)", but the description does not state any terms. We use it only for non-commercial, educational purposes. Rendering the report downloads it from Kaggle.
+- [Food Delivery Dataset](https://www.kaggle.com/datasets/gauravmalik26/food-delivery-dataset) (Gaurav Malik): Kaggle lists the license as "Other (specified in description)", but the description does not state any terms. We use it only for non-commercial, educational purposes.
 
 Full license terms can be viewed [here](LICENSE.md).
 
