@@ -8,7 +8,6 @@ import click
 import pandas as pd
 import utils
 
-
 NUMERIC_COLS = [
     "target",
     "dist_km",
@@ -85,18 +84,34 @@ def main(input_path: Path, output_dir: Path, seed: int) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Three tables, stored as CSV (never as screenshots).
-    numeric_summary = train_clean[NUMERIC_COLS].describe().T.rename_axis("Variable").reset_index().round(2)
-    
-    categorical_summary = train_clean[CATEGORICAL_COLS].astype("string").describe().T.rename_axis("Variable").reset_index()
-    
-    missing_summary = pd.DataFrame(
+    numeric_summary = (
+        train_clean[NUMERIC_COLS]
+        .describe()
+        .T.rename_axis("Variable")
+        .reset_index()
+        .round(2)
+    )
+
+    categorical_summary = (
+        train_clean[CATEGORICAL_COLS]
+        .astype("string")
+        .describe()
+        .T.rename_axis("Variable")
+        .reset_index()
+    )
+
+    missing_summary = (
+        pd.DataFrame(
             {
                 "Variable": train_clean.columns,
                 "Missing Count": train_clean.isna().sum().to_numpy(),
                 "Missing (%)": (train_clean.isna().mean() * 100).to_numpy(),
             }
-        ).sort_values("Missing Count", ascending=False, kind="stable").round(2)
-    
+        )
+        .sort_values("Missing Count", ascending=False, kind="stable")
+        .round(2)
+    )
+
     for filename, table in {
         "numeric_summary.csv": numeric_summary,
         "categorical_summary.csv": categorical_summary,
@@ -106,20 +121,30 @@ def main(input_path: Path, output_dir: Path, seed: int) -> None:
         click.echo(f"Table: {output_dir / filename}")
 
     # Figure 1: target distribution
-    delivery_counts = train_clean["target"].dropna().value_counts().rename_axis("delivery_time").reset_index(name="count")
-    
-    distribution = alt.Chart(delivery_counts).mark_bar().encode(
-        x=alt.X(
-            "delivery_time:Q",
-            bin=alt.Bin(step=2),
-            title="Delivery time (minutes)",
-            axis=alt.Axis(values=list(range(10, 55, 5)), format=".0f"),
-        ),
-        y=alt.Y("sum(count):Q", title="Number of orders"),
-    ).properties(width=650, height=350, title="Distribution of Delivery Times")
-    
-    save_chart(distribution, output_dir, "delivery_distribution.png")
+    delivery_counts = (
+        train_clean["target"]
+        .dropna()
+        .value_counts()
+        .rename_axis("delivery_time")
+        .reset_index(name="count")
+    )
 
+    distribution = (
+        alt.Chart(delivery_counts)
+        .mark_bar()
+        .encode(
+            x=alt.X(
+                "delivery_time:Q",
+                bin=alt.Bin(step=2),
+                title="Delivery time (minutes)",
+                axis=alt.Axis(values=list(range(10, 55, 5)), format=".0f"),
+            ),
+            y=alt.Y("sum(count):Q", title="Number of orders"),
+        )
+        .properties(width=650, height=350, title="Distribution of Delivery Times")
+    )
+
+    save_chart(distribution, output_dir, "delivery_distribution.png")
 
     # Figure 2: reproducible sample of points and an OLS trend line
     distance_data = train_clean[["dist_km", "target"]].dropna()
@@ -146,15 +171,13 @@ def main(input_path: Path, output_dir: Path, seed: int) -> None:
             alt.Tooltip("target:Q", format=".0f", title="Delivery time (min)"),
         ]
     )
-    regression = (
-        base.transform_regression("dist_km", "target")
-        .mark_line(color="red", size=3)
+    regression = base.transform_regression("dist_km", "target").mark_line(
+        color="red", size=3
     )
     distance_plot = (scatter + regression).properties(
         width=650, height=350, title="Delivery Distance vs. Delivery Time"
     )
     save_chart(distance_plot, output_dir, "distance_time.png")
-
 
     # Figures 3, 4 and 6: median delivery time by categorical conditions.
     category_specs = [
@@ -182,31 +205,35 @@ def main(input_path: Path, output_dir: Path, seed: int) -> None:
     ]
     for column, filename, xlabel, title, sort in category_specs:
         summary = (
-            train_clean.groupby(column)["target"]
-            .agg(["median", "count"])
-            .reset_index()
+            train_clean.groupby(column)["target"].agg(["median", "count"]).reset_index()
         )
-        plot = alt.Chart(summary).mark_bar().encode(
-            x=alt.X(
-                f"{column}:N",
-                sort=sort,
-                title=xlabel,
-                axis=alt.Axis(labelAngle=-30 if column == "Weatherconditions" else 0),
-            ),
-            y=alt.Y(
-                "median:Q",
-                title="Median delivery time (minutes)",
-                scale=alt.Scale(zero=True),
-            ),
-            tooltip=[
-                alt.Tooltip(f"{column}:N", title=xlabel),
-                alt.Tooltip("median:Q", title="Median (min)", format=".1f"),
-                alt.Tooltip("count:Q", title="Number of orders"),
-            ],
-        ).properties(width=650, height=350, title=title)
-        
-        save_chart(plot, output_dir, filename)
+        plot = (
+            alt.Chart(summary)
+            .mark_bar()
+            .encode(
+                x=alt.X(
+                    f"{column}:N",
+                    sort=sort,
+                    title=xlabel,
+                    axis=alt.Axis(
+                        labelAngle=-30 if column == "Weatherconditions" else 0
+                    ),
+                ),
+                y=alt.Y(
+                    "median:Q",
+                    title="Median delivery time (minutes)",
+                    scale=alt.Scale(zero=True),
+                ),
+                tooltip=[
+                    alt.Tooltip(f"{column}:N", title=xlabel),
+                    alt.Tooltip("median:Q", title="Median (min)", format=".1f"),
+                    alt.Tooltip("count:Q", title="Number of orders"),
+                ],
+            )
+            .properties(width=650, height=350, title=title)
+        )
 
+        save_chart(plot, output_dir, filename)
 
     # Figure 5: hourly medians
     hour_summary = (
@@ -220,26 +247,31 @@ def main(input_path: Path, output_dir: Path, seed: int) -> None:
     hour_summary["segment"] = (
         hour_summary["order_hour"].diff().fillna(1).gt(1).cumsum().astype(str)
     )
-    hourly_plot = alt.Chart(hour_summary).mark_line(point=True).encode(
-        x=alt.X(
-            "order_hour:Q",
-            title="Hour of order placement (24-hour clock)",
-            axis=alt.Axis(values=list(range(0, 24, 2))),
-            scale=alt.Scale(domain=[0, 23]),
-        ),
-        y=alt.Y(
-            "median:Q",
-            title="Median delivery time (minutes)",
-            scale=alt.Scale(zero=False),
-        ),
-        detail="segment:N",
-        tooltip=[
-            alt.Tooltip("order_hour:Q", title="Order hour", format=".0f"),
-            alt.Tooltip("median:Q", title="Median (min)", format=".1f"),
-            alt.Tooltip("count:Q", title="Number of orders"),
-        ],
-    ).properties(width=650, height=350, title="Median Delivery Time by Order Hour")
-    
+    hourly_plot = (
+        alt.Chart(hour_summary)
+        .mark_line(point=True)
+        .encode(
+            x=alt.X(
+                "order_hour:Q",
+                title="Hour of order placement (24-hour clock)",
+                axis=alt.Axis(values=list(range(0, 24, 2))),
+                scale=alt.Scale(domain=[0, 23]),
+            ),
+            y=alt.Y(
+                "median:Q",
+                title="Median delivery time (minutes)",
+                scale=alt.Scale(zero=False),
+            ),
+            detail="segment:N",
+            tooltip=[
+                alt.Tooltip("order_hour:Q", title="Order hour", format=".0f"),
+                alt.Tooltip("median:Q", title="Median (min)", format=".1f"),
+                alt.Tooltip("count:Q", title="Number of orders"),
+            ],
+        )
+        .properties(width=650, height=350, title="Median Delivery Time by Order Hour")
+    )
+
     save_chart(hourly_plot, output_dir, "order_hour.png")
 
 
