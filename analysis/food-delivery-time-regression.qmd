@@ -51,25 +51,9 @@ The script in `scripts/download_data.py` downloads the pinned dataset and copies
 
 
 ### Inspecting the Data
-```{python}
-#| label: data-shapes
 
-print("Original train shape:", raw_train.shape)
-print("Original test shape:", raw_test.shape)
+The original idea here was to merge the given train and test sets if the shapes of the two dataframes were compatible. However, after inspection, we can see that the raw test dataset does not have the target variable of `Time_taken(min)`. Therefore, in `scripts/split_data.py`, we will only use the original training dataset as our complete labelled dataset and partition it into training and test sets for our analysis. 
 
-print("\nOriginal train columns:")
-print(raw_train.columns.tolist())
-
-print("\nOriginal test columns:")
-print(raw_test.columns.tolist())
-```
-
-The original idea here was to merge the given train and test sets if the shapes of the two dataframes were compatible. However, after inspection, we can see that the raw test dataset does not have the target variable of `Time_taken(min)`. Therefore, we will use the original training dataset as our complete labelled dataset and partition it into training and test sets for our analysis. 
-
-```{python}
-#| label: combine-data
-full_data = raw_train.copy()
-```
 
 ## Analysis 
 
