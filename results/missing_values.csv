@@ -1,0 +1,17 @@
+Variable,Missing Count,Missing (%)
+dist_km,2906,8.54
+Rating,1485,4.36
+Age,1384,4.07
+order_hour,1312,3.85
+City,893,2.62
+multiple_deliveries,747,2.19
+Weatherconditions,466,1.37
+Road_traffic_density,451,1.32
+Festival,161,0.47
+ID,0,0.0
+Vehicle_condition,0,0.0
+Type_of_vehicle,0,0.0
+Type_of_order,0,0.0
+date,0,0.0
+dow,0,0.0
+target,0,0.0
