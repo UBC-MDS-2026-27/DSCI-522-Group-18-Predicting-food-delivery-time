@@ -15,15 +15,22 @@ the raw data, and checks 10 and 11 (correlations) run on the training data.
 If any check fails, the script stops with an error and prints a summary of
 the failed checks.
 
+A short summary of the results (one row per check) is saved as a CSV.
+
 Usage (inside the Docker container):
     docker compose run --rm analysis-env uv run python \
         scripts/validate_processed_data.py \
-        --data data/processed/<cleaned-data-file>.csv
+        --data data/processed/delivery_train_clean.csv \
+        --output results/processed_validation_train.csv
 """
+
+from pathlib import Path
 
 import click
 import pandas as pd
 import pandera.pandas as pa
+
+import utils
 
 # Expected values ------------------------------------------------------------
 
@@ -140,28 +147,58 @@ cleaned_schema = pa.DataFrameSchema(
 
 # Command line interface ------------------------------------------------------
 
+CHECKS = {
+    4: "Missingness not beyond expected threshold",
+    5: "Correct data types in each column",
+    7: "No outlier or anomalous values",
+    8: "Correct category levels",
+    9: "Target follows expected distribution",
+}
+
 
 @click.command()
 @click.option(
     "--data",
-    type=click.Path(exists=True),
-    required=True,
-    help="Path to the cleaned data written by clean_data.py (CSV).",
+    type=click.Path(path_type=Path, exists=True, dir_okay=False),
+    default=utils.TRAIN_CLEAN,
+    show_default=True,
+    help="Cleaned data CSV written by clean_data.py.",
 )
-def main(data):
+@click.option(
+    "--output",
+    type=click.Path(path_type=Path, dir_okay=False),
+    default=utils.RESULTS_DIR / "processed_validation_train.csv",
+    show_default=True,
+    help="Where to save the validation summary CSV.",
+)
+def main(data: Path, output: Path) -> None:
     """Validate the cleaned data (checks 4, 5, 7, 8 and 9)."""
     df = pd.read_csv(data)
+    output.parent.mkdir(parents=True, exist_ok=True)
 
     try:
         # lazy=True reports every failed check at once instead of the first one
         cleaned_schema.validate(df, lazy=True)
     except pa.errors.SchemaErrors as errors:
-        summary = errors.failure_cases[["column", "check", "failure_case"]]
-        click.echo("Data validation FAILED for the cleaned data:", err=True)
-        click.echo(summary.drop_duplicates().head(20).to_string(), err=True)
+        failures = errors.failure_cases[["column", "check", "failure_case"]]
+        failures = failures.drop_duplicates()
+        failures.to_csv(output, index=False)
+        click.echo(f"Data validation FAILED for {data}:", err=True)
+        click.echo(failures.head(20).to_string(), err=True)
+        click.echo(f"Failed checks saved to {output}", err=True)
         raise SystemExit(1)
 
-    click.echo("Checks 4, 5, 7, 8 and 9 passed for the cleaned data.")
+    summary = pd.DataFrame(
+        {
+            "check": list(CHECKS),
+            "description": list(CHECKS.values()),
+            "status": "passed",
+        }
+    )
+    summary.insert(0, "data_file", str(data))
+    summary.to_csv(output, index=False)
+    click.echo(f"Checks 4, 5, 7, 8 and 9 passed for {data}.")
+    click.echo(f"Summary saved to {output}")
 
 
 if __name__ == "__main__":
