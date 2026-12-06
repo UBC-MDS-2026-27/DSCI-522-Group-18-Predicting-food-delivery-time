@@ -7,6 +7,7 @@ import click
 RAW_DIR = Path("data/raw")
 RAW_TRAIN = RAW_DIR / "train.csv"
 PROCESSED_DIR = Path("data/processed")
+VALIDATED_TRAIN = PROCESSED_DIR / "delivery_train_validated.csv"
 TRAIN_SPLIT = PROCESSED_DIR / "delivery_train_split.csv"
 TEST_SPLIT = PROCESSED_DIR / "delivery_test_split.csv"
 TRAIN_CLEAN = PROCESSED_DIR / "delivery_train_clean.csv"
