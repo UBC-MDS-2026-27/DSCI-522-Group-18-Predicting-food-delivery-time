@@ -18,8 +18,13 @@ import pandas as pd
 import utils
 
 FEATURES = [
-    "Age", "Rating", "Vehicle_condition", "multiple_deliveries",
-    "dow", "order_hour", "dist_km",
+    "Age",
+    "Rating",
+    "Vehicle_condition",
+    "multiple_deliveries",
+    "dow",
+    "order_hour",
+    "dist_km",
 ]
 
 
@@ -62,7 +67,9 @@ def main(train_path: Path, threshold: float) -> None:
         raise click.ClickException(
             f"Feature-target correlation above {threshold}:\n{with_target[with_target > threshold]}"
         )
-    click.echo(f"Feature-target: all below {threshold} (highest {with_target.max():.2f})")
+    click.echo(
+        f"Feature-target: all below {threshold} (highest {with_target.max():.2f})"
+    )
 
     # Check 11: No anomalous correlations between features/explanatory variables
     pairs = features.corr().abs().stack()
