@@ -55,16 +55,18 @@ When it finishes, open `analysis/food-delivery-time-regression.html` in a browse
 
 ### Run each step separately
 
-If you want to rerun a single stage or inspect what each script does, you can run the six commands from [`run_analysis.sh`](run_analysis.sh) individually after completing steps 1–3 above. Run them in order, since each stage depends on the outputs from the previous one:
+If you want to rerun a single stage or inspect what each script does, you can run the commands from [`run_analysis.sh`](run_analysis.sh) individually after completing steps 1–3 above. Run them in order, since each stage depends on the outputs from the previous one. The validation steps stop with an error if the data fails a check, so later steps never run on bad data:
 
 | Step | Stage | Script | Key outputs |
 | :---: | :--- | :--- | :--- |
 | 1 | Download raw data (Kaggle v1) | `scripts/download_data.py` | `data/raw/` |
-| 2 | Split by date (cutoff: Mar 27, 2022) | `scripts/split_data.py` | `data/processed/delivery_{train,test}_split.csv` |
-| 3 | Clean & engineer features | `scripts/clean_data.py` | `data/processed/delivery_{train,test}_clean.csv` |
-| 4 | Exploratory analysis (train only) | `scripts/exploratory_analysis.py` | Summary CSVs & PNG figures in `results/` |
-| 5 | Train, tune & evaluate models | `scripts/train_model.py` | Result tables, feature plot in `results/`, `models/delivery_time_model.joblib` |
-| 6 | Render Quarto report | `quarto render` | `analysis/food-delivery-time-regression.html` |
+| 2 | Validate raw data | `scripts/validate_data.py` | `data/processed/delivery_train_validated.csv` |
+| 3 | Split by date (cutoff: Mar 27, 2022) | `scripts/split_data.py` | `data/processed/delivery_{train,test}_split.csv` |
+| 4 | Clean & engineer features | `scripts/clean_data.py` | `data/processed/delivery_{train,test}_clean.csv` |
+| 5 | Validate cleaned data (train and test) | `scripts/validate_processed_data.py` | `results/processed_validation_{train,test}.csv` |
+| 6 | Exploratory analysis (train only) | `scripts/exploratory_analysis.py` | Summary CSVs & PNG figures in `results/` |
+| 7 | Train, tune & evaluate models | `scripts/train_model.py` | Result tables, feature plot in `results/`, `models/delivery_time_model.joblib` |
+| 8 | Render Quarto report | `quarto render` | `analysis/food-delivery-time-regression.html` |
 
 1. Download version 1 of the public Food Delivery Dataset from Kaggle into `data/raw/`:
 
@@ -72,31 +74,44 @@ If you want to rerun a single stage or inspect what each script does, you can ru
    docker compose run --rm analysis-env uv run --locked python scripts/download_data.py --dataset gauravmalik26/food-delivery-dataset/versions/1 --output-dir data/raw
    ```
 
-2. Split the orders by date, putting orders before March 27, 2022 into the training set and later orders into the test set:
+2. Check the raw data's file format, column names, empty rows and duplicate IDs, and save a validated copy:
 
    ```sh
-   docker compose run --rm analysis-env uv run --locked python scripts/split_data.py --input data/raw/train.csv --train-output data/processed/delivery_train_split.csv --test-output data/processed/delivery_test_split.csv
+   docker compose run --rm analysis-env uv run --locked python scripts/validate_data.py --input data/raw/train.csv --output data/processed/delivery_train_validated.csv
    ```
 
-3. Clean both splits by standardizing the columns and deriving delivery distance, order hour, and day of the week:
+3. Split the validated orders by date, putting orders before March 27, 2022 into the training set and later orders into the test set:
+
+   ```sh
+   docker compose run --rm analysis-env uv run --locked python scripts/split_data.py --input data/processed/delivery_train_validated.csv --train-output data/processed/delivery_train_split.csv --test-output data/processed/delivery_test_split.csv
+   ```
+
+4. Clean both splits by standardizing the columns and deriving delivery distance, order hour, and day of the week:
 
    ```sh
    docker compose run --rm analysis-env uv run --locked python scripts/clean_data.py --train-input data/processed/delivery_train_split.csv --test-input data/processed/delivery_test_split.csv --train-output data/processed/delivery_train_clean.csv --test-output data/processed/delivery_test_clean.csv
    ```
 
-4. Run exploratory analysis on the training set only, saving the summary tables (CSV) and figures (PNG) to `results/`:
+5. Check the cleaned training and test sets for missing values, data types, value ranges, category levels and the target's distribution, saving a summary for each:
+
+   ```sh
+   docker compose run --rm analysis-env uv run --locked python scripts/validate_processed_data.py --data data/processed/delivery_train_clean.csv --output results/processed_validation_train.csv
+   docker compose run --rm analysis-env uv run --locked python scripts/validate_processed_data.py --data data/processed/delivery_test_clean.csv --output results/processed_validation_test.csv
+   ```
+
+6. Run exploratory analysis on the training set only, saving the summary tables (CSV) and figures (PNG) to `results/`:
 
    ```sh
    docker compose run --rm analysis-env uv run --locked python scripts/exploratory_analysis.py --input data/processed/delivery_train_clean.csv --output-dir results --seed 522
    ```
 
-5. Compare models on a validation week, tune the decision tree, evaluate all models on the test set, and save the result tables and feature importance figure to `results/` (along with the tuned model in `models/delivery_time_model.joblib`):
+7. Compare models on a validation week, tune the decision tree, evaluate all models on the test set, and save the result tables and feature importance figure to `results/` (along with the tuned model in `models/delivery_time_model.joblib`):
 
    ```sh
    docker compose run --rm analysis-env uv run --locked python scripts/train_model.py --train-input data/processed/delivery_train_clean.csv --test-input data/processed/delivery_test_clean.csv --output-dir results --model-output models/delivery_time_model.joblib --seed 0
    ```
 
-6. Render the Quarto report using the tables and figures from `results/` to generate `analysis/food-delivery-time-regression.html`:
+8. Render the Quarto report using the tables and figures from `results/` to generate `analysis/food-delivery-time-regression.html`:
 
    ```sh
    docker compose run --rm analysis-env uv run --locked quarto render
