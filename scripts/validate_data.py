@@ -19,12 +19,25 @@ import pandera.pandas as pa
 import utils
 
 RAW_COLUMNS = [
-    "ID", "Delivery_person_ID", "Delivery_person_Age",
-    "Delivery_person_Ratings", "Restaurant_latitude", "Restaurant_longitude",
-    "Delivery_location_latitude", "Delivery_location_longitude",
-    "Order_Date", "Time_Orderd", "Time_Order_picked", "Weatherconditions",
-    "Road_traffic_density", "Vehicle_condition", "Type_of_order",
-    "Type_of_vehicle", "multiple_deliveries", "Festival", "City",
+    "ID",
+    "Delivery_person_ID",
+    "Delivery_person_Age",
+    "Delivery_person_Ratings",
+    "Restaurant_latitude",
+    "Restaurant_longitude",
+    "Delivery_location_latitude",
+    "Delivery_location_longitude",
+    "Order_Date",
+    "Time_Orderd",
+    "Time_Order_picked",
+    "Weatherconditions",
+    "Road_traffic_density",
+    "Vehicle_condition",
+    "Type_of_order",
+    "Type_of_vehicle",
+    "multiple_deliveries",
+    "Festival",
+    "City",
     "Time_taken(min)",
 ]
 
@@ -89,10 +102,9 @@ def main(input_path: Path, output_path: Path) -> None:
     try:
         validated = schema.validate(data, lazy=True)
     except pa.errors.SchemaErrors as err:
-        failures = (
-            err.failure_cases[["column", "check", "failure_case", "index"]]
-            .drop_duplicates(subset=["check", "index"])
-        )
+        failures = err.failure_cases[
+            ["column", "check", "failure_case", "index"]
+        ].drop_duplicates(subset=["check", "index"])
         click.echo(failures.to_string(index=False))
         raise click.ClickException(f"{len(failures)} failed checks in {input_path}")
 
