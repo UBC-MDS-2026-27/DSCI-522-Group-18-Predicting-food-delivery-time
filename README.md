@@ -112,7 +112,7 @@ If you want to rerun a single stage or inspect what each script does, you can ru
    docker compose run --rm analysis-env uv run --locked python scripts/exploratory_analysis.py --input data/processed/delivery_train_clean.csv --output-dir results --seed 522
    ```
 
-8. Compare models on a validation week, tune the decision tree, evaluate all models on the test set, and save the result tables and feature importance figure to `results/` (along with the tuned model in `models/delivery_time_model.joblib`):
+8. Compare models on a validation week, tune the decision tree, evaluate all models on the test set, and save the result tables and feature importance figure to `results/` (along with the tuned model in `models/delivery_time_model.joblib`). This is the slowest step and can take 5–10 minutes; it prints a message as it starts each stage:
 
    ```sh
    docker compose run --rm analysis-env uv run --locked python scripts/train_model.py --train-input data/processed/delivery_train_clean.csv --test-input data/processed/delivery_test_clean.csv --output-dir results --model-output models/delivery_time_model.joblib --seed 0
