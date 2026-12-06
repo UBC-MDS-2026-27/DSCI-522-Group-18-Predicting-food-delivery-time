@@ -1,0 +1,6 @@
+data_file,check,description,status
+data/processed/delivery_train_clean.csv,4,Missingness not beyond expected threshold,passed
+data/processed/delivery_train_clean.csv,5,Correct data types in each column,passed
+data/processed/delivery_train_clean.csv,7,No outlier or anomalous values,passed
+data/processed/delivery_train_clean.csv,8,Correct category levels,passed
+data/processed/delivery_train_clean.csv,9,Target follows expected distribution,passed
