@@ -13,9 +13,9 @@ import utils
     "--input",
     "input_path",
     type=click.Path(path_type=Path, exists=True, dir_okay=False),
-    default=utils.RAW_TRAIN,
+    default=utils.VALIDATED_TRAIN,
     show_default=True,
-    help="Original labeled Kaggle CSV.",
+    help="Validated labeled CSV from validate_data.py.",
 )
 @click.option(
     "--train-output",
