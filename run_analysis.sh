@@ -51,7 +51,7 @@ uv run --locked python scripts/exploratory_analysis.py \
     --output-dir results \
     --seed 522
 
-echo "Step 8 of 9: training and evaluating the models"
+echo "Step 8 of 9: training and evaluating the models (takes several minutes)"
 uv run --locked python scripts/train_model.py \
     --train-input data/processed/delivery_train_clean.csv \
     --test-input data/processed/delivery_test_clean.csv \

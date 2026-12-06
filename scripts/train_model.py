@@ -1,6 +1,7 @@
 """Compare delivery-time regressors, tune a decision tree, and save test results."""
 
 from pathlib import Path
+from typing import Any
 
 import click
 import joblib
@@ -40,6 +41,9 @@ CATEGORICAL_COLS = [
     "City",
 ]
 FEATURES = NUMERIC_COLS + CATEGORICAL_COLS
+# Scores are rounded before saving so the CSVs are identical on every computer;
+# unrounded values can differ in the last few digits between platforms.
+DECIMALS = 6
 FEATURE_LABELS = {
     "Age": "Courier age",
     "Rating": "Courier rating",
@@ -178,6 +182,7 @@ def main(
         click.ClickException: Invalid training dates, an empty fit or validation
             split, or fewer than two test orders after filtering.
     """
+    click.echo("Loading the cleaned training and test data")
     model_train = drop_impossible(pd.read_csv(train_input, parse_dates=["date"]))
     model_test = drop_impossible(pd.read_csv(test_input, parse_dates=["date"]))
     X_train, y_train = model_train[FEATURES], model_train["target"]
@@ -220,6 +225,7 @@ def main(
             "SVR": SVR(),
         }.items()
     }
+    click.echo("Comparing models on the validation week (SVR takes a few minutes)")
     validation_mae = {
         name: -cross_val_score(
             pipeline, X_train, y_train, cv=validation, scoring="neg_mean_absolute_error"
@@ -236,6 +242,7 @@ def main(
         cv=validation,
         scoring="neg_mean_absolute_error",
     )
+    click.echo("Tuning the decision tree (16 settings)")
     tree_search.fit(X_train, y_train)
     tuning = pd.DataFrame(
         {
@@ -250,6 +257,7 @@ def main(
         }
     ).sort_values("Validation MAE (min)", kind="stable")
 
+    click.echo("Refitting every model on all training data and scoring the test set")
     fitted = {
         name: pipeline.fit(X_train, y_train) for name, pipeline in pipelines.items()
     }
@@ -269,11 +277,14 @@ def main(
 
     output_dir.mkdir(parents=True, exist_ok=True)
     model_output.parent.mkdir(parents=True, exist_ok=True)
-    pd.Series(validation_mae, name="Validation MAE (min)").rename_axis("Model").to_csv(
-        output_dir / "validation_mae.csv"
-    )
-    tuning.to_csv(output_dir / "tuning.csv", index=False)
-    test_scores.to_csv(output_dir / "test_scores.csv", index=False)
+    pd.Series(validation_mae, name="Validation MAE (min)").rename_axis("Model").round(
+        DECIMALS
+    ).to_csv(output_dir / "validation_mae.csv")
+    tuning.round(DECIMALS).to_csv(output_dir / "tuning.csv", index=False)
+    test_scores.round(DECIMALS).to_csv(output_dir / "test_scores.csv", index=False)
+    click.echo(f"Score tables saved to {output_dir}")
+
+    click.echo("Computing permutation importance on the test set")
     save_importance(
         tree_search.best_estimator_,
         X_test,
@@ -281,7 +292,9 @@ def main(
         seed,
         output_dir / "permutation_importance.png",
     )
+    click.echo(f"Figure: {output_dir / 'permutation_importance.png'}")
     joblib.dump(tree_search.best_estimator_, model_output)
+    click.echo(f"Tuned model saved to {model_output}")
 
 
 if __name__ == "__main__":
