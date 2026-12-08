@@ -235,7 +235,7 @@ def main(input_path: Path, output_dir: Path, seed: int) -> None:
 
         save_chart(plot, output_dir, filename)
 
-    # Figure 5: hourly medians
+    # Figure 5: hourly medians across the active service day (08:00 to 00:00).
     hour_summary = (
         train_clean.groupby("order_hour")["target"]
         .agg(["median", "count"])
@@ -244,18 +244,44 @@ def main(input_path: Path, output_dir: Path, seed: int) -> None:
     )
     if hour_summary.empty:
         raise click.ClickException("No valid order hours for the line chart.")
-    hour_summary["segment"] = (
-        hour_summary["order_hour"].diff().fillna(1).gt(1).cumsum().astype(str)
+    hour_summary["order_hour"] = hour_summary["order_hour"].astype(int)
+    hour_summary.to_csv(output_dir / "order_hour_summary.csv", index=False)
+    click.echo(f"Table: {output_dir / 'order_hour_summary.csv'}")
+
+    # Midnight (00:00) orders are the end of the 23:00-00:00 service window;
+    # placing hour 0 at 24 avoids an unexplained empty gap across 01:00-07:00
+    # when no overnight orders exist.
+    plot_hours = hour_summary.copy()
+    has_overnight = plot_hours["order_hour"].between(1, 7).any()
+    if has_overnight:
+        plot_hours["plot_hour"] = plot_hours["order_hour"]
+        domain = [0, 23]
+        tick_values = list(range(0, 24, 2))
+        subtitle = "24-hour clock"
+    else:
+        plot_hours["plot_hour"] = plot_hours["order_hour"].replace({0: 24})
+        plot_hours = plot_hours.sort_values("plot_hour")
+        domain = [8, 24]
+        tick_values = list(range(8, 25, 2))
+        subtitle = "Active service hours 08:00–00:00 (no orders recorded between 00:01 and 08:09)"
+    plot_hours["segment"] = (
+        plot_hours["plot_hour"].diff().fillna(1).gt(1).cumsum().astype(str)
     )
     hourly_plot = (
-        alt.Chart(hour_summary)
+        alt.Chart(plot_hours)
         .mark_line(point=True)
         .encode(
             x=alt.X(
-                "order_hour:Q",
+                "plot_hour:Q",
                 title="Hour of order placement (24-hour clock)",
-                axis=alt.Axis(values=list(range(0, 24, 2))),
-                scale=alt.Scale(domain=[0, 23]),
+                axis=alt.Axis(
+                    values=tick_values,
+                    labelExpr=(
+                        "datum.value === 24 ? '00:00' : "
+                        "(datum.value < 10 ? '0' : '') + datum.value + ':00'"
+                    ),
+                ),
+                scale=alt.Scale(domain=domain),
             ),
             y=alt.Y(
                 "median:Q",
@@ -269,7 +295,14 @@ def main(input_path: Path, output_dir: Path, seed: int) -> None:
                 alt.Tooltip("count:Q", title="Number of orders"),
             ],
         )
-        .properties(width=650, height=350, title="Median Delivery Time by Order Hour")
+        .properties(
+            width=650,
+            height=350,
+            title=alt.TitleParams(
+                text="Median Delivery Time by Order Hour",
+                subtitle=subtitle,
+            ),
+        )
     )
 
     save_chart(hourly_plot, output_dir, "order_hour.png")
