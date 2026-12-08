@@ -49,6 +49,11 @@ rating_gap_n = int(model_meta["train_rating_gap_count"])
 flagged_missing_ctx_n = int(model_meta["train_flagged_missing_context"])
 flagged_vc3_n = int(model_meta["train_flagged_vehicle_cond_3"])
 
+perm_n = int(model_meta["perm_sample_size"])
+perm_repeats = int(model_meta["perm_n_repeats"])
+perm_seed = int(model_meta["perm_seed"])
+perm_top_k = int(model_meta["perm_top_features"])
+
 ```
 
 # Summary
@@ -197,9 +202,9 @@ pd.read_csv(RESULTS_DIR / "tuning.csv").head(5).round(2)
 pd.read_csv(RESULTS_DIR / "test_scores.csv").round(2)
 ```
 
-To see which inputs the tuned tree relies on most, we shuffle one input at a time and measure how much the test MAE increases (permutation importance, @fig-importance). Inputs that are related to each other can share importance.
+To see which inputs the tuned tree relies on most, we compute permutation importance on the held-out test set in `save_importance()` (`scripts/train_model.py`, @fig-importance). Specifically, we draw a random sample of `{python} f"{perm_n:,}"` test orders (from the `{python} f"{test_after:,}"` filtered test orders, using random seed `{python} perm_seed`), shuffle each input column `{python} perm_repeats` times (`n_repeats` = `{python} perm_repeats`, `random_state` = `{python} perm_seed`), and compute the mean increase in test MAE (`scoring="neg_mean_absolute_error"`). @fig-importance displays the `{python} perm_top_k` inputs with the largest mean increase in MAE. Inputs that are related to each other can share importance.
 
-![Increase in test MAE after shuffling each important input in the tuned decision tree.](../results/permutation_importance.png){#fig-importance}
+![Mean increase in test MAE after shuffling each of the top `{python} perm_top_k` inputs in the tuned decision tree, computed via permutation importance on `{python} f"{perm_n:,}"` sampled test orders with `{python} perm_repeats` repeats (random seed `{python} perm_seed`).](../results/permutation_importance.png){#fig-importance}
 
 # Discussion
 
