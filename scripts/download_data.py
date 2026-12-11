@@ -5,12 +5,11 @@ from pathlib import Path
 import sys
 
 import click
-import kagglehub
 
 import utils
 
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-from src.copy_dataset_files import copy_dataset_files
+from src.download_dataset import download_dataset
 
 
 @click.command()
@@ -37,8 +36,7 @@ def main(dataset: str, output_dir: Path) -> None:
     Returns:
         None.
     """
-    dataset_path = Path(kagglehub.dataset_download(dataset))
-    for destination in copy_dataset_files(dataset_path, output_dir):
+    for destination in download_dataset(dataset, output_dir):
         click.echo(f"Raw data: {destination}")
 
 
