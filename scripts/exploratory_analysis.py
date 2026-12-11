@@ -1,6 +1,7 @@
 """Create descriptive tables and Altair PNG figures from cleaned training orders.
 Only the training CSV is used: the held-out test CSV will not be part of the EDA.
 """
+from src.eda_summary import summarize_delivery_times
 
 from pathlib import Path
 import altair as alt
@@ -204,9 +205,7 @@ def main(input_path: Path, output_dir: Path, seed: int) -> None:
         ),
     ]
     for column, filename, xlabel, title, sort in category_specs:
-        summary = (
-            train_clean.groupby(column)["target"].agg(["median", "count"]).reset_index()
-        )
+        summary = summarize_delivery_times(train_clean, column)
         plot = (
             alt.Chart(summary)
             .mark_bar()
@@ -237,9 +236,7 @@ def main(input_path: Path, output_dir: Path, seed: int) -> None:
 
     # Figure 5: hourly medians
     hour_summary = (
-        train_clean.groupby("order_hour")["target"]
-        .agg(["median", "count"])
-        .reset_index()
+        summarize_delivery_times(train_clean, "order_hour")
         .sort_values("order_hour")
     )
     if hour_summary.empty:
