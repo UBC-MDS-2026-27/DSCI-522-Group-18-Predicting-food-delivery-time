@@ -1,0 +1,5 @@
+Split,Orders before filtering,Dropped orders,Orders after filtering
+Training,34042,74,33968
+Training (fit),27632,60,27572
+Training (validation),6410,14,6396
+Test,11551,17,11534

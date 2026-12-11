@@ -1,0 +1,14 @@
+metric,value
+train_age_15_count,27
+train_age_50_count,47
+train_rating_1_count,27
+train_age_15_and_rating_1_count,27
+train_age_50_missing_rating_count,47
+train_age_16_to_19_count,0
+train_age_40_to_49_count,0
+train_valid_age_min_count,1553
+train_valid_age_max_count,1684
+train_rating_gap_count,0
+train_flagged_total,74
+train_flagged_missing_context,74
+train_flagged_vehicle_cond_3,74

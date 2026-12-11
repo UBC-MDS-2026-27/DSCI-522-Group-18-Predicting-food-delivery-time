@@ -18,6 +18,37 @@ import pandas as pd
 from pathlib import Path
 
 RESULTS_DIR = Path("results")
+
+sample_sizes = pd.read_csv(RESULTS_DIR / "model_sample_sizes.csv").set_index("Split")
+model_meta = (
+    pd.read_csv(RESULTS_DIR / "model_metadata.csv")
+    .set_index("metric")["value"]
+    .to_dict()
+)
+
+train_before = int(sample_sizes.loc["Training", "Orders before filtering"])
+train_dropped = int(sample_sizes.loc["Training", "Dropped orders"])
+train_after = int(sample_sizes.loc["Training", "Orders after filtering"])
+train_fit_after = int(sample_sizes.loc["Training (fit)", "Orders after filtering"])
+train_val_after = int(
+    sample_sizes.loc["Training (validation)", "Orders after filtering"]
+)
+test_before = int(sample_sizes.loc["Test", "Orders before filtering"])
+test_dropped = int(sample_sizes.loc["Test", "Dropped orders"])
+test_after = int(sample_sizes.loc["Test", "Orders after filtering"])
+
+age_15_n = int(model_meta["train_age_15_count"])
+age_50_n = int(model_meta["train_age_50_count"])
+age_15_rating_1_n = int(model_meta["train_age_15_and_rating_1_count"])
+age_50_missing_rating_n = int(model_meta["train_age_50_missing_rating_count"])
+age_16_19_n = int(model_meta["train_age_16_to_19_count"])
+age_40_49_n = int(model_meta["train_age_40_to_49_count"])
+valid_age_min_n = int(model_meta["train_valid_age_min_count"])
+valid_age_max_n = int(model_meta["train_valid_age_max_count"])
+rating_gap_n = int(model_meta["train_rating_gap_count"])
+flagged_missing_ctx_n = int(model_meta["train_flagged_missing_context"])
+flagged_vc3_n = int(model_meta["train_flagged_vehicle_cond_3"])
+
 ```
 
 # Summary
@@ -127,7 +158,15 @@ We'll start by examining the distribution of recorded delivery times in the trai
 
 ## Models
 
-We predict delivery time in minutes from information that is known when an order is dispatched: courier age, rating and vehicle, the number of deliveries the courier is carrying, straight-line distance, order hour, day of the week, weather, traffic, order type, festival and area type. We first remove the orders with impossible courier details (age 15 or 50, or a rating of 1 or 6).
+We predict delivery time in minutes from information that is known when an order is dispatched: courier age, rating and vehicle, the number of deliveries the courier is carrying, straight-line distance, order hour, day of the week, weather, traffic, order type, festival and area type.
+
+Before fitting models, `drop_impossible()` in `scripts/train_model.py` removes orders with courier ages of 15 or 50 or ratings of 1 or 6. Although an age of 50 or a rating of 1 would be plausible in real operations, the training distribution indicates that these four values are corrupted placeholder records in the source data rather than genuine couriers. Every other non-missing courier age in the training set is spread evenly across ages 20 to 39 (`{python} f"{valid_age_min_n:,}"` to `{python} f"{valid_age_max_n:,}"` orders per age year), with `{python} age_16_19_n` orders between ages 16 and 19 and `{python} age_40_49_n` orders between ages 40 and 49, yet isolated spikes appear at age 15 (`{python} age_15_n` orders) and age 50 (`{python} age_50_n` orders). Likewise, every other non-missing rating falls between 2.5 and 5.0 (`{python} rating_gap_n` orders strictly between 1.0 and 2.5). Every training order with age 15 (`{python} age_15_rating_1_n` of `{python} age_15_n`) is paired exclusively with a rating of 1.0, and every training order with age 50 (`{python} age_50_missing_rating_n` of `{python} age_50_n`) originally carried an out-of-scale rating of 6.0 (coerced to missing during cleaning). Moreover, all `{python} flagged_missing_ctx_n` of these `{python} train_dropped` flagged training rows are simultaneously missing weather, traffic density, and order hour, and all `{python} flagged_vc3_n` carry a vehicle condition code of 3. Orders with genuinely missing ages or ratings are kept and imputed inside the modelling pipeline. Removing these placeholder records drops `{python} train_dropped` of `{python} f"{train_before:,}"` cleaned training orders and `{python} test_dropped` of `{python} f"{test_before:,}"` cleaned test orders, leaving final sample sizes of `{python} f"{train_after:,}"` training orders (`{python} f"{train_fit_after:,}"` for fitting and `{python} f"{train_val_after:,}"` for validation) and `{python} f"{test_after:,}"` held-out test orders (@tbl-sample-sizes).
+
+```{python}
+#| label: tbl-sample-sizes
+#| tbl-cap: "Order counts before and after removing placeholder courier records in scripts/train_model.py."
+pd.read_csv(RESULTS_DIR / "model_sample_sizes.csv")
+```
 
 We judge models by mean absolute error (MAE), the average number of minutes a prediction is off by, because it is easy to interpret for an estimated delivery time. To choose between models without touching the test set, we hold out the last week of the training data (March 20 to 26) as a validation set, again so that models are evaluated on later orders than they learned from. Each model is a pipeline that fills in missing values (the median for numeric inputs, plus an indicator of which values were missing, and a "Missing" category for categorical inputs), scales numeric inputs and one-hot encodes categorical inputs. These steps are learned from the training rows only. The `scripts/train_model.py` script performs all preprocessing, training and evaluation and saves its score tables and importance figure to `results/`.
 

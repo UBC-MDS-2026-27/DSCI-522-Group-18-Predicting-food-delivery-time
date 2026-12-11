@@ -62,9 +62,17 @@ FEATURE_LABELS = {
 
 
 def drop_impossible(data: pd.DataFrame) -> pd.DataFrame:
-    """Drop orders with courier ages of 15 or 50 or ratings of 1 or 6.
+    """Drop placeholder courier records with ages 15/50 or ratings 1/6.
 
-    Keep orders with missing ages or ratings for imputation during training.
+    In this dataset, all other non-missing courier ages lie uniformly between
+    20 and 39 (zero orders for ages 16-19 or 40-49) and all other non-missing
+    ratings lie between 2.5 and 5.0 (zero orders between 1.1 and 2.4). Records
+    with age 15 (paired exclusively with rating 1) or age 50 (paired
+    exclusively with rating 6 in the raw data, coerced to NaN during cleaning)
+    are simultaneously missing weather, traffic density, and order hour, and
+    share vehicle condition 3, indicating corrupted placeholder rows rather than
+    genuine couriers. Keep orders with missing ages or ratings for imputation
+    during training.
 
     Args:
         data: Delivery records with Age and Rating columns.
@@ -73,6 +81,109 @@ def drop_impossible(data: pd.DataFrame) -> pd.DataFrame:
         The remaining orders with their original index.
     """
     return data.loc[~(data["Age"].isin([15, 50]) | data["Rating"].isin([1, 6]))]
+
+
+def summarize_filtering_and_settings(
+    raw_train: pd.DataFrame,
+    model_train: pd.DataFrame,
+    raw_test: pd.DataFrame,
+    model_test: pd.DataFrame,
+    is_validation_raw: pd.Series,
+    is_validation: pd.Series,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Build sample-size and diagnostic metadata tables for the report.
+
+    Placeholder diagnostics are computed strictly on the training split to
+    avoid using held-out test records to justify filtering choices.
+
+    Args:
+        raw_train: Cleaned training data before dropping placeholder records.
+        model_train: Training data after dropping placeholder records.
+        raw_test: Cleaned test data before dropping placeholder records.
+        model_test: Test data after dropping placeholder records.
+        is_validation_raw: Boolean mask for validation-week rows in raw_train.
+        is_validation: Boolean mask for validation-week rows in model_train.
+
+    Returns:
+        A tuple of (sample_sizes_df, metadata_df).
+    """
+    sample_sizes = pd.DataFrame(
+        [
+            {
+                "Split": "Training",
+                "Orders before filtering": len(raw_train),
+                "Dropped orders": len(raw_train) - len(model_train),
+                "Orders after filtering": len(model_train),
+            },
+            {
+                "Split": "Training (fit)",
+                "Orders before filtering": int((~is_validation_raw).sum()),
+                "Dropped orders": int(
+                    (~is_validation_raw).sum() - (~is_validation).sum()
+                ),
+                "Orders after filtering": int((~is_validation).sum()),
+            },
+            {
+                "Split": "Training (validation)",
+                "Orders before filtering": int(is_validation_raw.sum()),
+                "Dropped orders": int(is_validation_raw.sum() - is_validation.sum()),
+                "Orders after filtering": int(is_validation.sum()),
+            },
+            {
+                "Split": "Test",
+                "Orders before filtering": len(raw_test),
+                "Dropped orders": len(raw_test) - len(model_test),
+                "Orders after filtering": len(model_test),
+            },
+        ]
+    )
+
+    flagged = raw_train.loc[
+        raw_train["Age"].isin([15, 50]) | raw_train["Rating"].isin([1, 6])
+    ]
+    valid_age_counts = raw_train.loc[
+        raw_train["Age"].between(20, 39), "Age"
+    ].value_counts()
+    missing_context = (
+        flagged["Weatherconditions"].isna()
+        & flagged["Road_traffic_density"].isna()
+        & flagged["order_hour"].isna()
+    )
+    metadata = pd.DataFrame(
+        {
+            "metric": [
+                "train_age_15_count",
+                "train_age_50_count",
+                "train_rating_1_count",
+                "train_age_15_and_rating_1_count",
+                "train_age_50_missing_rating_count",
+                "train_age_16_to_19_count",
+                "train_age_40_to_49_count",
+                "train_valid_age_min_count",
+                "train_valid_age_max_count",
+                "train_rating_gap_count",
+                "train_flagged_total",
+                "train_flagged_missing_context",
+                "train_flagged_vehicle_cond_3",
+            ],
+            "value": [
+                int((raw_train["Age"] == 15).sum()),
+                int((raw_train["Age"] == 50).sum()),
+                int((raw_train["Rating"] == 1).sum()),
+                int(((raw_train["Age"] == 15) & (raw_train["Rating"] == 1)).sum()),
+                int(((raw_train["Age"] == 50) & raw_train["Rating"].isna()).sum()),
+                int(raw_train["Age"].between(16, 19).sum()),
+                int(raw_train["Age"].between(40, 49).sum()),
+                int(valid_age_counts.min()) if not valid_age_counts.empty else 0,
+                int(valid_age_counts.max()) if not valid_age_counts.empty else 0,
+                int(((raw_train["Rating"] > 1) & (raw_train["Rating"] < 2.5)).sum()),
+                int(len(flagged)),
+                int(missing_context.sum()),
+                int((flagged["Vehicle_condition"] == 3).sum()),
+            ],
+        }
+    )
+    return sample_sizes, metadata
 
 
 def save_importance(
@@ -183,14 +294,17 @@ def main(
             split, or fewer than two test orders after filtering.
     """
     click.echo("Loading the cleaned training and test data")
-    model_train = drop_impossible(pd.read_csv(train_input, parse_dates=["date"]))
-    model_test = drop_impossible(pd.read_csv(test_input, parse_dates=["date"]))
+    raw_train = pd.read_csv(train_input, parse_dates=["date"])
+    raw_test = pd.read_csv(test_input, parse_dates=["date"])
+    model_train = drop_impossible(raw_train)
+    model_test = drop_impossible(raw_test)
     X_train, y_train = model_train[FEATURES], model_train["target"]
     X_test, y_test = model_test[FEATURES], model_test["target"]
 
     if not pd.api.types.is_datetime64_any_dtype(model_train["date"]):
         raise click.ClickException("Training dates could not be parsed.")
     # Fold 0 is the last week of training; earlier orders are only used for fitting.
+    is_validation_raw = raw_train["date"] >= pd.Timestamp("2022-03-20")
     is_validation = model_train["date"] >= pd.Timestamp("2022-03-20")
     if not is_validation.any() or is_validation.all():
         raise click.ClickException(
@@ -292,6 +406,16 @@ def main(
         seed,
         output_dir / "permutation_importance.png",
     )
+    sample_sizes, metadata = summarize_filtering_and_settings(
+        raw_train=raw_train,
+        model_train=model_train,
+        raw_test=raw_test,
+        model_test=model_test,
+        is_validation_raw=is_validation_raw,
+        is_validation=is_validation,
+    )
+    sample_sizes.to_csv(output_dir / "model_sample_sizes.csv", index=False)
+    metadata.to_csv(output_dir / "model_metadata.csv", index=False)
     click.echo(f"Figure: {output_dir / 'permutation_importance.png'}")
     joblib.dump(tree_search.best_estimator_, model_output)
     click.echo(f"Tuned model saved to {model_output}")
