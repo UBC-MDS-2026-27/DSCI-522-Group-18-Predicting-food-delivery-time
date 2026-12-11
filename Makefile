@@ -29,6 +29,7 @@ MODEL_TABLES = \
 MODEL_FIGURE = results/permutation_importance.png
 MODEL_FILE = models/delivery_time_model.joblib
 REPORT = analysis/food-delivery-time-regression.html
+ENV_FILES = pyproject.toml uv.lock
 
 # Remove a target if its recipe fails so invalid outputs are never reused.
 .DELETE_ON_ERROR:
@@ -42,27 +43,27 @@ all: publish $(MODEL_FILE)
 # Download version 1 of the Kaggle food delivery dataset into data/raw/.
 # Uses grouped targets (&:, GNU Make 4.3+ in the container) since one command creates both files.
 # touch refreshes mtimes because download_data.py uses shutil.copy2, which preserves cached timestamps.
-$(RAW_DATA) &: scripts/download_data.py scripts/utils.py
+$(RAW_DATA) &: scripts/download_data.py scripts/utils.py $(ENV_FILES)
 	uv run --locked python scripts/download_data.py \
 		--dataset gauravmalik26/food-delivery-dataset/versions/1 \
 		--output-dir data/raw
 	touch $(RAW_DATA)
 
 # Validate raw training CSV format, columns, empty rows, and duplicate IDs.
-$(VALIDATED_DATA): scripts/validate_data.py scripts/utils.py data/raw/train.csv
+$(VALIDATED_DATA): scripts/validate_data.py scripts/utils.py data/raw/train.csv $(ENV_FILES)
 	uv run --locked python scripts/validate_data.py \
 		--input data/raw/train.csv \
 		--output data/processed/delivery_train_validated.csv
 
 # Split validated orders by date (cutoff: March 27, 2022) into train and test sets.
-$(SPLIT_DATA) &: scripts/split_data.py scripts/utils.py $(VALIDATED_DATA)
+$(SPLIT_DATA) &: scripts/split_data.py scripts/utils.py $(VALIDATED_DATA) $(ENV_FILES)
 	uv run --locked python scripts/split_data.py \
 		--input data/processed/delivery_train_validated.csv \
 		--train-output data/processed/delivery_train_split.csv \
 		--test-output data/processed/delivery_test_split.csv
 
 # Clean both splits and engineer distance, order hour, and day-of-week features.
-$(CLEAN_DATA) &: scripts/clean_data.py scripts/utils.py $(SPLIT_DATA)
+$(CLEAN_DATA) &: scripts/clean_data.py scripts/utils.py $(SPLIT_DATA) $(ENV_FILES)
 	uv run --locked python scripts/clean_data.py \
 		--train-input data/processed/delivery_train_split.csv \
 		--test-input data/processed/delivery_test_split.csv \
@@ -70,19 +71,19 @@ $(CLEAN_DATA) &: scripts/clean_data.py scripts/utils.py $(SPLIT_DATA)
 		--test-output data/processed/delivery_test_clean.csv
 
 # Validate the cleaned training set (missingness, types, ranges, levels, target).
-results/processed_validation_train.csv: scripts/validate_processed_data.py scripts/utils.py data/processed/delivery_train_clean.csv
+results/processed_validation_train.csv: scripts/validate_processed_data.py scripts/utils.py data/processed/delivery_train_clean.csv $(ENV_FILES)
 	uv run --locked python scripts/validate_processed_data.py \
 		--data data/processed/delivery_train_clean.csv \
 		--output results/processed_validation_train.csv
 
 # Validate the cleaned test set (missingness, types, ranges, levels, target).
-results/processed_validation_test.csv: scripts/validate_processed_data.py scripts/utils.py data/processed/delivery_test_clean.csv
+results/processed_validation_test.csv: scripts/validate_processed_data.py scripts/utils.py data/processed/delivery_test_clean.csv $(ENV_FILES)
 	uv run --locked python scripts/validate_processed_data.py \
 		--data data/processed/delivery_test_clean.csv \
 		--output results/processed_validation_test.csv
 
 # Check the cleaned training set for anomalous feature-target and feature-feature correlations.
-results/correlations_train.csv: scripts/check_correlations.py scripts/utils.py data/processed/delivery_train_clean.csv
+results/correlations_train.csv: scripts/check_correlations.py scripts/utils.py data/processed/delivery_train_clean.csv $(ENV_FILES)
 	uv run --locked python scripts/check_correlations.py \
 		--train data/processed/delivery_train_clean.csv \
 		--output results/correlations_train.csv \
@@ -94,7 +95,8 @@ $(EDA_TABLES) $(EDA_FIGURES) &: \
 	scripts/utils.py \
 	data/processed/delivery_train_clean.csv \
 	results/processed_validation_train.csv \
-	results/correlations_train.csv
+	results/correlations_train.csv \
+	$(ENV_FILES)
 	uv run --locked python scripts/exploratory_analysis.py \
 		--input data/processed/delivery_train_clean.csv \
 		--output-dir results \
@@ -105,7 +107,8 @@ $(MODEL_TABLES) $(MODEL_FIGURE) $(MODEL_FILE) &: \
 	scripts/train_model.py \
 	scripts/utils.py \
 	$(CLEAN_DATA) \
-	$(VALIDATION_CHECKS)
+	$(VALIDATION_CHECKS) \
+	$(ENV_FILES)
 	uv run --locked python scripts/train_model.py \
 		--train-input data/processed/delivery_train_clean.csv \
 		--test-input data/processed/delivery_test_clean.csv \
@@ -120,7 +123,8 @@ $(REPORT): \
 	$(EDA_TABLES) \
 	$(EDA_FIGURES) \
 	$(MODEL_TABLES) \
-	$(MODEL_FIGURE)
+	$(MODEL_FIGURE) \
+	$(ENV_FILES)
 	uv run --locked quarto render analysis/food-delivery-time-regression.qmd
 
 # Publish the rendered report to docs/index.html for GitHub Pages.
