@@ -1,13 +1,18 @@
 """Create descriptive tables and Altair PNG figures from cleaned training orders.
 Only the training CSV is used: the held-out test CSV will not be part of the EDA.
 """
-from src.eda_summary import summarize_delivery_times
-
+import os
+import sys
 from pathlib import Path
+
 import altair as alt
 import click
 import pandas as pd
+
 import utils
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.eda_summary import summarize_delivery_times
 
 NUMERIC_COLS = [
     "target",
