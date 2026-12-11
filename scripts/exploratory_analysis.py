@@ -1,6 +1,7 @@
 """Create descriptive tables and Altair PNG figures from cleaned training orders.
 Only the training CSV is used: the held-out test CSV will not be part of the EDA.
 """
+
 import os
 import sys
 from pathlib import Path
@@ -240,9 +241,8 @@ def main(input_path: Path, output_dir: Path, seed: int) -> None:
         save_chart(plot, output_dir, filename)
 
     # Figure 5: hourly medians
-    hour_summary = (
-        summarize_delivery_times(train_clean, "order_hour")
-        .sort_values("order_hour")
+    hour_summary = summarize_delivery_times(train_clean, "order_hour").sort_values(
+        "order_hour"
     )
     if hour_summary.empty:
         raise click.ClickException("No valid order hours for the line chart.")

@@ -18,7 +18,10 @@ def test_traffic_medians_and_counts():
 
 def test_weather_handles_missing_targets():
     data = pd.DataFrame(
-        {"weather": ["Sunny", "Sunny", "Fog", "Fog"], "target": [20.0, None, 30.0, 40.0]}
+        {
+            "weather": ["Sunny", "Sunny", "Fog", "Fog"],
+            "target": [20.0, None, 30.0, 40.0],
+        }
     )
     result = summarize_delivery_times(data, "weather").set_index("weather")
     assert result.loc["Sunny", "median"] == 20
@@ -27,7 +30,9 @@ def test_weather_handles_missing_targets():
 
 
 def test_empty_input_returns_empty_summary():
-    data = pd.DataFrame({"traffic": pd.Series(dtype="str"), "target": pd.Series(dtype="float")})
+    data = pd.DataFrame(
+        {"traffic": pd.Series(dtype="str"), "target": pd.Series(dtype="float")}
+    )
     result = summarize_delivery_times(data, "traffic")
     assert result.empty
     assert list(result.columns) == ["traffic", "median", "count"]
