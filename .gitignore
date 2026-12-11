@@ -3,6 +3,7 @@
 data/raw/Food_Delivery_Dataset/
 data/*.zip
 __pycache__/
+.pytest_cache/
 /.quarto/
 **/*.quarto_ipynb
 
