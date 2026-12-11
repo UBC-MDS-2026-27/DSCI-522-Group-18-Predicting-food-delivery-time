@@ -124,6 +124,16 @@ If you want to rerun a single stage or inspect what each script does, you can ru
    docker compose run --rm analysis-env uv run --locked quarto render
    ```
 
+### Run the tests
+
+The reusable functions used by the scripts live in [`src/`](src), and their unit tests live in [`tests/`](tests). The tests use [pytest](https://docs.pytest.org/), which is already installed in the Docker image. Run them from the root of the repository so that Python can find the `src` package:
+
+```sh
+docker compose run --rm analysis-env uv run --locked python -m pytest
+```
+
+Pytest prints one dot for each passing test and a summary at the end. Running plain `uv run pytest` instead gives `ModuleNotFoundError: No module named 'src'`, because only `python -m pytest` adds the repository root to the places Python looks for modules.
+
 ## Limitations
 
 The original source of the Food Delivery Dataset is not documented, so the data may be partly or fully synthetic. In addition, 91 rows contain impossible values (courier age 15 or 50, or a rating of 1 or 6 on a 1–5 scale); we keep these rows in the cleaned dataset so they can be examined, then remove them before modeling. Finally, the records cover a short window from February to April 2022, with gaps from February 19–28 and on March 22.
