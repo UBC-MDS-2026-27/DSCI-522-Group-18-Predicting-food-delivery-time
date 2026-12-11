@@ -43,86 +43,49 @@ Download the project image specified in [`docker-compose.yml`](docker-compose.ym
 docker compose pull
 ```
 
-### 4. Run the full analysis and render the report
+### 4. Run the full analysis with Make
 
-Run [`run_analysis.sh`](run_analysis.sh) to execute every stage in order and build the final report. This requires internet access to download the dataset from Kaggle (no Kaggle account or API token is needed) and stops immediately if any step fails:
+Use the [`Makefile`](Makefile) inside the container to run every stage of the pipeline in order, render the Quarto report, and copy it to `docs/index.html` for GitHub Pages. This requires internet access to download version 1 of the Food Delivery Dataset from Kaggle (no Kaggle account or API token is needed), stops immediately if any validation check or script fails, and takes about 5–10 minutes because of the model comparison and tuning step:
 
 ```sh
-docker compose run --rm analysis-env bash run_analysis.sh
+docker compose run --rm analysis-env make all
 ```
 
-When it finishes, open `analysis/food-delivery-time-regression.html` in a browser to read the report. The `--rm` flag removes the container automatically when the command exits, while all generated outputs stay in your project folder.
+When the command finishes, open `analysis/food-delivery-time-regression.html` or `docs/index.html` in a browser to read the report. The `--rm` flag removes the container automatically when the command exits, while all generated outputs remain in your project folder.
 
-### Run each step separately
+### Using the Makefile
 
-If you want to rerun a single stage or inspect what each script does, you can run the commands from [`run_analysis.sh`](run_analysis.sh) individually after completing steps 1–3 above. Run them in order, since each stage depends on the outputs from the previous one. The validation steps stop with an error if the data fails a check, so later steps never run on bad data:
+The [`Makefile`](Makefile) defines real file targets and dependencies for every stage of the analysis, so GNU Make only reruns a stage when its script or input files have changed. Running `make all` a second time without modifying any inputs or scripts does nothing.
 
-| Step | Stage | Script | Key outputs |
-| :---: | :--- | :--- | :--- |
-| 1 | Download raw data (Kaggle v1) | `scripts/download_data.py` | `data/raw/` |
-| 2 | Validate raw data | `scripts/validate_data.py` | `data/processed/delivery_train_validated.csv` |
-| 3 | Split by date (cutoff: Mar 27, 2022) | `scripts/split_data.py` | `data/processed/delivery_{train,test}_split.csv` |
-| 4 | Clean & engineer features | `scripts/clean_data.py` | `data/processed/delivery_{train,test}_clean.csv` |
-| 5 | Validate cleaned data (train and test) | `scripts/validate_processed_data.py` | `results/processed_validation_{train,test}.csv` |
-| 6 | Check correlations (train only) | `scripts/check_correlations.py` | `results/correlations_train.csv` |
-| 7 | Exploratory analysis (train only) | `scripts/exploratory_analysis.py` | Summary CSVs & PNG figures in `results/` |
-| 8 | Train, tune & evaluate models | `scripts/train_model.py` | Result tables, feature plot in `results/`, `models/delivery_time_model.joblib` |
-| 9 | Render Quarto report | `quarto render` | `analysis/food-delivery-time-regression.html` |
+To delete every file created by the pipeline and rerun the analysis from a clean slate, run `make clean` followed by `make all`. The `clean` target removes the downloaded raw CSVs, processed splits, validation summaries, figures, result tables, saved model, and rendered HTML under `analysis/`, while keeping `docs/` intact so GitHub Pages continues serving the published report until the next `make all` replaces it:
 
-1. Download version 1 of the public Food Delivery Dataset from Kaggle into `data/raw/`:
+```sh
+docker compose run --rm analysis-env make clean
+docker compose run --rm analysis-env make all
+```
 
-   ```sh
-   docker compose run --rm analysis-env uv run --locked python scripts/download_data.py --dataset gauravmalik26/food-delivery-dataset/versions/1 --output-dir data/raw
-   ```
+To rebuild only the published report in `docs/index.html` (and any upstream outputs whose inputs or scripts changed), run the `publish` target:
 
-2. Check the raw data's file format, column names, empty rows and duplicate IDs, and save a validated copy:
+```sh
+docker compose run --rm analysis-env make publish
+```
 
-   ```sh
-   docker compose run --rm analysis-env uv run --locked python scripts/validate_data.py --input data/raw/train.csv --output data/processed/delivery_train_validated.csv
-   ```
+After `make all` or `make publish` updates `docs/index.html`, commit and push `docs/` so GitHub Pages serves the updated report.
 
-3. Split the validated orders by date, putting orders before March 27, 2022 into the training set and later orders into the test set:
+You can also ask Make to build any specific output file directly, such as `docker compose run --rm analysis-env make analysis/food-delivery-time-regression.html`, and Make will run only the stages required to bring that file up to date. The table below summarizes the stages managed by the [`Makefile`](Makefile) and their outputs:
 
-   ```sh
-   docker compose run --rm analysis-env uv run --locked python scripts/split_data.py --input data/processed/delivery_train_validated.csv --train-output data/processed/delivery_train_split.csv --test-output data/processed/delivery_test_split.csv
-   ```
-
-4. Clean both splits by standardizing the columns and deriving delivery distance, order hour, and day of the week:
-
-   ```sh
-   docker compose run --rm analysis-env uv run --locked python scripts/clean_data.py --train-input data/processed/delivery_train_split.csv --test-input data/processed/delivery_test_split.csv --train-output data/processed/delivery_train_clean.csv --test-output data/processed/delivery_test_clean.csv
-   ```
-
-5. Check the cleaned training and test sets for missing values, data types, value ranges, category levels and the target's distribution, saving a summary for each:
-
-   ```sh
-   docker compose run --rm analysis-env uv run --locked python scripts/validate_processed_data.py --data data/processed/delivery_train_clean.csv --output results/processed_validation_train.csv
-   docker compose run --rm analysis-env uv run --locked python scripts/validate_processed_data.py --data data/processed/delivery_test_clean.csv --output results/processed_validation_test.csv
-   ```
-
-6. Check the cleaned training set for features that are too strongly correlated with the target (stops the run) or with each other (prints a warning), saving every correlation to `results/correlations_train.csv`:
-
-   ```sh
-   docker compose run --rm analysis-env uv run --locked python scripts/check_correlations.py --train data/processed/delivery_train_clean.csv --output results/correlations_train.csv --threshold 0.9
-   ```
-
-7. Run exploratory analysis on the training set only, saving the summary tables (CSV) and figures (PNG) to `results/`:
-
-   ```sh
-   docker compose run --rm analysis-env uv run --locked python scripts/exploratory_analysis.py --input data/processed/delivery_train_clean.csv --output-dir results --seed 522
-   ```
-
-8. Compare models on a validation week, tune the decision tree, evaluate all models on the test set, and save the result tables and feature importance figure to `results/` (along with the tuned model in `models/delivery_time_model.joblib`). This is the slowest step and can take 5–10 minutes; it prints a message as it starts each stage:
-
-   ```sh
-   docker compose run --rm analysis-env uv run --locked python scripts/train_model.py --train-input data/processed/delivery_train_clean.csv --test-input data/processed/delivery_test_clean.csv --output-dir results --model-output models/delivery_time_model.joblib --seed 0
-   ```
-
-9. Render the Quarto report using the tables and figures from `results/` to generate `analysis/food-delivery-time-regression.html`:
-
-   ```sh
-   docker compose run --rm analysis-env uv run --locked quarto render
-   ```
+| Stage | Script or tool | Key outputs |
+| :--- | :--- | :--- |
+| Download raw data (Kaggle v1) | `scripts/download_data.py` | `data/raw/train.csv`, `data/raw/test.csv` |
+| Validate raw data | `scripts/validate_data.py` | `data/processed/delivery_train_validated.csv` |
+| Split by date (cutoff: Mar 27, 2022) | `scripts/split_data.py` | `data/processed/delivery_{train,test}_split.csv` |
+| Clean & engineer features | `scripts/clean_data.py` | `data/processed/delivery_{train,test}_clean.csv` |
+| Validate cleaned data (train and test) | `scripts/validate_processed_data.py` | `results/processed_validation_{train,test}.csv` |
+| Check correlations (train only) | `scripts/check_correlations.py` | `results/correlations_train.csv` |
+| Exploratory analysis (train only) | `scripts/exploratory_analysis.py` | Summary CSVs & PNG figures in `results/` |
+| Train, tune & evaluate models | `scripts/train_model.py` | Score tables & feature plot in `results/`, `models/delivery_time_model.joblib` |
+| Render Quarto report | `quarto render` | `analysis/food-delivery-time-regression.html` |
+| Publish report for GitHub Pages | `make publish` | `docs/index.html`, `docs/.nojekyll` |
 
 ## Limitations
 

@@ -8,4 +8,8 @@ __pycache__/
 
 milestones/
 data/raw/*.csv
+data/processed/
+results/
 models/
+analysis/food-delivery-time-regression.html
+analysis/*_files/
