@@ -12,3 +12,7 @@ train_rating_gap_count,0
 train_flagged_total,74
 train_flagged_missing_context,74
 train_flagged_vehicle_cond_3,74
+perm_sample_size,2000
+perm_n_repeats,5
+perm_seed,0
+perm_top_features,8

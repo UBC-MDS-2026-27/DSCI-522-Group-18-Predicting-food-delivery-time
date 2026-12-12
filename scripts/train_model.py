@@ -44,6 +44,9 @@ FEATURES = NUMERIC_COLS + CATEGORICAL_COLS
 # Scores are rounded before saving so the CSVs are identical on every computer;
 # unrounded values can differ in the last few digits between platforms.
 DECIMALS = 6
+PERM_MAX_SAMPLES = 2000
+PERM_N_REPEATS = 5
+PERM_TOP_FEATURES = 8
 FEATURE_LABELS = {
     "Age": "Courier age",
     "Rating": "Courier rating",
@@ -90,6 +93,8 @@ def summarize_filtering_and_settings(
     model_test: pd.DataFrame,
     is_validation_raw: pd.Series,
     is_validation: pd.Series,
+    perm_sample_size: int,
+    seed: int,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Build sample-size and diagnostic metadata tables for the report.
 
@@ -103,6 +108,8 @@ def summarize_filtering_and_settings(
         model_test: Test data after dropping placeholder records.
         is_validation_raw: Boolean mask for validation-week rows in raw_train.
         is_validation: Boolean mask for validation-week rows in model_train.
+        perm_sample_size: Number of test orders sampled for permutation importance.
+        seed: Random seed used for trees, test sampling, and permutations.
 
     Returns:
         A tuple of (sample_sizes_df, metadata_df).
@@ -165,6 +172,10 @@ def summarize_filtering_and_settings(
                 "train_flagged_total",
                 "train_flagged_missing_context",
                 "train_flagged_vehicle_cond_3",
+                "perm_sample_size",
+                "perm_n_repeats",
+                "perm_seed",
+                "perm_top_features",
             ],
             "value": [
                 int((raw_train["Age"] == 15).sum()),
@@ -180,6 +191,10 @@ def summarize_filtering_and_settings(
                 int(len(flagged)),
                 int(missing_context.sum()),
                 int((flagged["Vehicle_condition"] == 3).sum()),
+                int(perm_sample_size),
+                PERM_N_REPEATS,
+                int(seed),
+                PERM_TOP_FEATURES,
             ],
         }
     )
@@ -192,7 +207,7 @@ def save_importance(
     y_test: pd.Series,
     seed: int,
     output_path: Path | str,
-) -> None:
+) -> int:
     """Plot how shuffling the eight most important inputs changes test MAE.
 
     Use up to 2,000 test orders and shuffle each input five times.
@@ -205,21 +220,22 @@ def save_importance(
         output_path: Where to save the chart. The parent directory must exist.
 
     Returns:
-        None.
+        The number of test orders sampled for the permutation calculation.
     """
-    sample = X_test.sample(n=min(2000, len(X_test)), random_state=seed)
+    sample_size = min(PERM_MAX_SAMPLES, len(X_test))
+    sample = X_test.sample(n=sample_size, random_state=seed)
     importance = permutation_importance(
         model,
         sample,
         y_test.loc[sample.index],
         scoring="neg_mean_absolute_error",
-        n_repeats=5,
+        n_repeats=PERM_N_REPEATS,
         random_state=seed,
     )
     top = (
         pd.Series(importance.importances_mean, index=FEATURES)
         .rename(FEATURE_LABELS)
-        .nlargest(8)
+        .nlargest(PERM_TOP_FEATURES)
         .sort_values()
     )
 
@@ -229,6 +245,7 @@ def save_importance(
     ax.barh(top.index, top)
     ax.set_xlabel("Increase in MAE after shuffling (min)")
     fig.savefig(output_path, dpi=150)
+    return sample_size
 
 
 @click.command()
@@ -399,7 +416,7 @@ def main(
     click.echo(f"Score tables saved to {output_dir}")
 
     click.echo("Computing permutation importance on the test set")
-    save_importance(
+    perm_sample_size = save_importance(
         tree_search.best_estimator_,
         X_test,
         y_test,
@@ -413,6 +430,8 @@ def main(
         model_test=model_test,
         is_validation_raw=is_validation_raw,
         is_validation=is_validation,
+        perm_sample_size=perm_sample_size,
+        seed=seed,
     )
     sample_sizes.to_csv(output_dir / "model_sample_sizes.csv", index=False)
     metadata.to_csv(output_dir / "model_metadata.csv", index=False)
