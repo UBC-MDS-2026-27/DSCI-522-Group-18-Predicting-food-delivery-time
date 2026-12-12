@@ -1,12 +1,15 @@
 """Download the pinned Kaggle food delivery dataset and copy its raw CSVs."""
 
-import shutil
+import os
 from pathlib import Path
+import sys
 
 import click
-import kagglehub
 
 import utils
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.download_dataset import download_dataset
 
 
 @click.command()
@@ -33,14 +36,7 @@ def main(dataset: str, output_dir: Path) -> None:
     Returns:
         None.
     """
-    dataset_path = Path(kagglehub.dataset_download(dataset))
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    for filename in ("train.csv", "test.csv"):
-        source = dataset_path / filename
-        destination = output_dir / filename
-        if source.resolve() != destination.resolve():
-            shutil.copy2(source, destination)
+    for destination in download_dataset(dataset, output_dir):
         click.echo(f"Raw data: {destination}")
 
 
