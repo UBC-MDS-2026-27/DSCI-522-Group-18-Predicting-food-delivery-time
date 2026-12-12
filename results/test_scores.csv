@@ -1,5 +1,0 @@
-Model,Test MAE (min),R²
-Tuned decision tree,3.371912,0.795551
-SVR,3.991259,0.707303
-Decision tree,4.278481,0.642445
-Linear regression (baseline),4.765719,0.59907
