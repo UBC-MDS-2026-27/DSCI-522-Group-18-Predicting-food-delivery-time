@@ -25,6 +25,9 @@ model_meta = (
     .set_index("metric")["value"]
     .to_dict()
 )
+hour_summary = pd.read_csv(RESULTS_DIR / "order_hour_summary.csv").set_index(
+    "order_hour"
+)
 
 train_before = int(sample_sizes.loc["Training", "Orders before filtering"])
 train_dropped = int(sample_sizes.loc["Training", "Dropped orders"])
@@ -54,6 +57,15 @@ perm_repeats = int(model_meta["perm_n_repeats"])
 perm_seed = int(model_meta["perm_seed"])
 perm_top_k = int(model_meta["perm_top_features"])
 
+hr10_med = int(round(hour_summary.loc[10, "median"]))
+hr11_med = int(round(hour_summary.loc[11, "median"]))
+hr10_to_11_jump = hr11_med - hr10_med
+hr13_med = int(round(hour_summary.loc[13, "median"]))
+hr20_med = int(round(hour_summary.loc[20, "median"]))
+hr22_med = int(round(hour_summary.loc[22, "median"]))
+hr23_med = int(round(hour_summary.loc[23, "median"]))
+hr0_med = int(round(hour_summary.loc[0, "median"]))
+hr0_count = int(hour_summary.loc[0, "count"])
 ```
 
 # Summary
@@ -153,9 +165,9 @@ We'll start by examining the distribution of recorded delivery times in the trai
 
 @fig-weather-time shows us differences in the median delivery times under different weather conditions. We can see that sunny weather conditions have the shortest median delivery time at 20 minutes, while cloudy and foggy weather have the longest times at 28 minutes. Sandstorms, stormy weather and windy weather all have median delivery times of 26 minutes. Thus, the groupings suggest that different weather categories are associated with noticeably different typical delivery times. However, in each of the three groupings within this plot, we can see that the similar medians within each group can suggest that some weather conditions can provide comparable predictive information. This makes weather another potentially useful predictor of delivery time. 
 
-![Median delivery time by hour of order placement in the training dataset.](../results/order_hour.png){#fig-order-hour}
+![Median delivery time by hour of order placement in the training dataset across the active service day (08:00 to 00:00; no orders are recorded between 00:01 and 08:09).](../results/order_hour.png){#fig-order-hour}
 
-@fig-order-hour shows the median delivery times varying considerably depending on the hour the delivery was ordered. The longest median delivery times occur during the evening hours, especially between 19:00 and 21:00 which peaks at 20:00 with a delivery time of 31 minutes. The sharpest increase also happens from the hours 11:00 to 14:00, when the median delivery times range from 27-28 minutes. These periods may very well coincide with the typical dinner and lunch hours which suggests that there's increased demand for food delivery and may contribute to longer delivery times. In contrast, the orders placed between 8:00 and 10:00 have a median delivery time of 19 minutes. The noticeable differences across hours suggest that the timing of the order could be an important predictor of delivery time. 
+@fig-order-hour shows median delivery times varying considerably across the active service day. No orders are recorded between 00:01 and 08:09 in this dataset; all `{python} f"{hr0_count:,}"` training orders in the midnight bin (`00:00`, median `{python} hr0_med` minutes) occur at 00:00:00 at the end of the evening window, so the horizontal axis runs chronologically from 08:00 through 00:00. Orders placed between 08:00 and 10:00 have the shortest median delivery time at `{python} hr10_med` minutes. The sharpest increase occurs between 10:00 and 11:00, when the median jumps by `{python} hr10_to_11_jump` minutes (from `{python} hr10_med` to `{python} hr11_med` minutes), after which delivery times stay elevated at `{python} hr11_med`–`{python} hr13_med` minutes from 11:00 to 14:00 during the lunch period. After a brief mid-afternoon dip, the longest median delivery times occur in the evening between 19:00 and 21:00, peaking at 20:00 with a median of `{python} hr20_med` minutes before falling back to `{python} hr23_med`–`{python} hr22_med` minutes after 22:00. These peaks align with typical lunch and dinner demand and suggest that order timing could be an important predictor of delivery time. 
 
 ![Median delivery time by order type in the training dataset.](../results/order_type.png){#fig-order-type}
 
