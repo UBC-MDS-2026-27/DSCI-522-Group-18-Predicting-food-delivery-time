@@ -2,11 +2,18 @@
 Only the training CSV is used: the held-out test CSV will not be part of the EDA.
 """
 
+import os
+import sys
 from pathlib import Path
+
 import altair as alt
 import click
 import pandas as pd
+
 import utils
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.eda_summary import summarize_delivery_times
 
 NUMERIC_COLS = [
     "target",
@@ -204,9 +211,7 @@ def main(input_path: Path, output_dir: Path, seed: int) -> None:
         ),
     ]
     for column, filename, xlabel, title, sort in category_specs:
-        summary = (
-            train_clean.groupby(column)["target"].agg(["median", "count"]).reset_index()
-        )
+        summary = summarize_delivery_times(train_clean, column)
         plot = (
             alt.Chart(summary)
             .mark_bar()
