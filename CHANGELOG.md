@@ -38,3 +38,7 @@
 - **Peer review (reviewer: `@JerryZeng1220`, item 1):** README Step 2 did not explain how to check whether `~/.ssh/id_ed25519.pub` and `~/.gitconfig` exist, or how to create them if they are missing.
   Added commands to check for both files, `ssh-keygen` to create the SSH key, and `git config --global` commands that create `~/.gitconfig`.
   Evidence: [#115](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/pull/115), [`README.md` (L27–L51)](README.md#L27-L51).
+
+- **Peer review (reviewer: `@Jerry-John-Doviavu`, item 1):** CONTRIBUTING.md told contributors to rerun the analysis with `quarto render`, which only re-renders the report from existing outputs.
+  Changed the command to `make all`, which reruns the whole pipeline from downloading the data to rendering the report.
+  Evidence: [#119](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/pull/119), [`CONTRIBUTING.md`](CONTRIBUTING.md).
