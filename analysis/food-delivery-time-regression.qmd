@@ -1,6 +1,18 @@
 ---
 title: "Predicting Food Delivery Time from Order and External Conditions"
-author: "Steven Mou, Owen Lin, Rachel Lee, Shravan Chandra"
+author:
+  - name: Steven Mou
+    affiliations:
+      - name: Master of Data Science, University of British Columbia
+  - name: Owen Lin
+    affiliations:
+      - name: Master of Data Science, University of British Columbia
+  - name: Rachel Lee
+    affiliations:
+      - name: Master of Data Science, University of British Columbia
+  - name: Shravan Chandra
+    affiliations:
+      - name: Master of Data Science, University of British Columbia
 date: "2026/11/21"
 jupyter: python3
 format:
