@@ -26,10 +26,23 @@ Run all remaining commands from inside this folder.
 
 ### 2. Check mounted host files
 
-Docker Compose mounts `~/.ssh/id_ed25519.pub` and `~/.gitconfig` into the container (on Windows, `~` is your user profile folder). If you don't have an SSH key yet, generate one and press Enter at each prompt to accept the defaults:
+Docker Compose mounts `~/.ssh/id_ed25519.pub` and `~/.gitconfig` into the container (on Windows, `~` is your user profile folder). Check that both files exist:
+
+```sh
+ls ~/.ssh/id_ed25519.pub ~/.gitconfig
+```
+
+If it says `No such file or directory` for the SSH key, generate one and press Enter at each prompt to accept the defaults:
 
 ```sh
 ssh-keygen -t ed25519
+```
+
+If it says `No such file or directory` for `~/.gitconfig`, set your Git name and email, which creates the file:
+
+```sh
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
 ```
 
 > [!NOTE]
