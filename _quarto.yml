@@ -25,6 +25,8 @@ website:
 
 format:
   html:
+    # One self-contained HTML file, with figures and styles built in
+    embed-resources: true
     toc: true
 
 execute:
