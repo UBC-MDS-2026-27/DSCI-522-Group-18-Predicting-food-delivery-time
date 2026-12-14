@@ -1,14 +1,30 @@
 project:
-  type: default
+  type: website
+  output-dir: docs
   execute-dir: project
-  # Only render the report (otherwise README.md and other files render too)
+  # Only these pages are part of the website (keeps CONTRIBUTING.md etc. out)
   render:
-    - analysis/*.qmd
+    - index.qmd
+    - about.qmd
+    - analysis/food-delivery-time-regression.qmd
+
+website:
+  title: "Predicting Food Delivery Time"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - href: analysis/food-delivery-time-regression.qmd
+        text: Report
+      - href: about.qmd
+        text: About
+    right:
+      - icon: github
+        href: https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time
+        aria-label: GitHub repository
 
 format:
   html:
-    # One self-contained HTML file, with figures and styles built in
-    embed-resources: true
     toc: true
 
 execute:
