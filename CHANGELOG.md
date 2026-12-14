@@ -29,3 +29,12 @@
 - **Peer review (reviewer: `@hans102938`, item 2):** Tables 1–3 used raw variable names such as `target`, `dist_km`, `Age` and `dow`, and the day-of-week coding was not explained.
   Replaced the variable names with readable labels (e.g. "Delivery time (minutes)", "Distance (km)", "Courier age (years)") and explained the day-of-week coding in its label ("Day of week (0 = Monday, 6 = Sunday)").
   Evidence: [#111](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/pull/111), [`analysis/food-delivery-time-regression.qmd`](analysis/food-delivery-time-regression.qmd).
+
+
+- **Peer review (reviewer: `@Jerry-John-Doviavu`, item 4):** The report listed the authors without affiliations.
+  Added "Master of Data Science, University of British Columbia" as the affiliation for each author in the report's front matter.
+  Evidence: [#115](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/pull/115), [`analysis/food-delivery-time-regression.qmd` (L3–L15)](analysis/food-delivery-time-regression.qmd#L3-L15).
+
+- **Peer review (reviewer: `@JerryZeng1220`, item 1):** README Step 2 did not explain how to check whether `~/.ssh/id_ed25519.pub` and `~/.gitconfig` exist, or how to create them if they are missing.
+  Added a command to check for both files, `ssh-keygen` to create the SSH key, and `git config --global` commands that create `~/.gitconfig`.
+  Evidence: [#115](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/pull/115), [`README.md` (L27–L50)](README.md#L27-L50).
