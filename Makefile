@@ -137,9 +137,11 @@ $(MODEL_TABLES) $(MODEL_FIGURE) $(MODEL_FILE) &: \
 		--model-output models/delivery_time_model.joblib \
 		--seed 0
 
-# Render the self-contained Quarto HTML report from the source QMD and every displayed table and figure.
+# Render the self-contained Quarto HTML report from the source QMD, its BibTeX references,
+# and every table and figure it displays or reads values from.
 $(REPORT): \
 	analysis/food-delivery-time-regression.qmd \
+	analysis/references.bib \
 	_quarto.yml \
 	$(EDA_TABLES) \
 	$(EDA_FIGURES) \
