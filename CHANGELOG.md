@@ -36,5 +36,5 @@
   Evidence: [#115](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/pull/115), [`analysis/food-delivery-time-regression.qmd` (L3–L15)](analysis/food-delivery-time-regression.qmd#L3-L15).
 
 - **Peer review (reviewer: `@JerryZeng1220`, item 1):** README Step 2 did not explain how to check whether `~/.ssh/id_ed25519.pub` and `~/.gitconfig` exist, or how to create them if they are missing.
-  Added a command to check for both files, `ssh-keygen` to create the SSH key, and `git config --global` commands that create `~/.gitconfig`.
-  Evidence: [#115](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/pull/115), [`README.md` (L27–L50)](README.md#L27-L50).
+  Added commands to check for both files, `ssh-keygen` to create the SSH key, and `git config --global` commands that create `~/.gitconfig`.
+  Evidence: [#115](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/pull/115), [`README.md` (L27–L51)](README.md#L27-L51).
