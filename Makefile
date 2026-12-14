@@ -74,13 +74,23 @@ $(CLEAN_DATA) &: scripts/clean_data.py scripts/utils.py $(SPLIT_DATA) $(ENV_FILE
 		--test-output data/processed/delivery_test_clean.csv
 
 # Validate the cleaned training set (missingness, types, ranges, levels, target).
-results/processed_validation_train.csv: scripts/validate_processed_data.py scripts/utils.py data/processed/delivery_train_clean.csv $(ENV_FILES)
+results/processed_validation_train.csv: \
+	scripts/validate_processed_data.py \
+	scripts/utils.py \
+	src/target_distribution.py \
+	data/processed/delivery_train_clean.csv \
+	$(ENV_FILES)
 	uv run --locked python scripts/validate_processed_data.py \
 		--data data/processed/delivery_train_clean.csv \
 		--output results/processed_validation_train.csv
 
 # Validate the cleaned test set (missingness, types, ranges, levels, target).
-results/processed_validation_test.csv: scripts/validate_processed_data.py scripts/utils.py data/processed/delivery_test_clean.csv $(ENV_FILES)
+results/processed_validation_test.csv: \
+	scripts/validate_processed_data.py \
+	scripts/utils.py \
+	src/target_distribution.py \
+	data/processed/delivery_test_clean.csv \
+	$(ENV_FILES)
 	uv run --locked python scripts/validate_processed_data.py \
 		--data data/processed/delivery_test_clean.csv \
 		--output results/processed_validation_test.csv
@@ -103,7 +113,6 @@ $(EDA_TABLES) $(EDA_FIGURES) &: \
 	scripts/exploratory_analysis.py \
 	scripts/utils.py \
 	src/eda_summary.py \
-	src/target_distribution.py \
 	data/processed/delivery_train_clean.csv \
 	results/processed_validation_train.csv \
 	results/correlations_train.csv \

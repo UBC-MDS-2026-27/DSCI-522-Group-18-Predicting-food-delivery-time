@@ -80,8 +80,8 @@ You can also ask Make to build any specific output file directly, such as `docke
 | Validate raw data | `scripts/validate_data.py` | `data/processed/delivery_train_validated.csv` |
 | Split by date (cutoff: Mar 27, 2022) | `scripts/split_data.py` (uses `src/split_by_date.py`) | `data/processed/delivery_{train,test}_split.csv` |
 | Clean & engineer features | `scripts/clean_data.py` | `data/processed/delivery_{train,test}_clean.csv` |
-| Validate cleaned data (train and test) | `scripts/validate_processed_data.py` | `results/processed_validation_{train,test}.csv` |
-| Check correlations (train only) | `scripts/check_correlations.py` | `results/correlations_train.csv` |
+| Validate cleaned data (train and test) | `scripts/validate_processed_data.py` (uses `src/target_distribution.py`) | `results/processed_validation_{train,test}.csv` |
+| Check correlations (train only) | `scripts/check_correlations.py` (uses `src/correlation_pairs.py`) | `results/correlations_train.csv` |
 | Exploratory analysis (train only) | `scripts/exploratory_analysis.py` (uses `src/eda_summary.py`) | Summary CSVs (including `order_hour_summary.csv`) & PNG figures in `results/` |
 | Train, tune & evaluate models | `scripts/train_model.py` | Score tables, sample sizes (`model_sample_sizes.csv`), model settings (`model_metadata.csv`) & feature plot in `results/`, `models/delivery_time_model.joblib` |
 | Render Quarto report | `quarto render` | `analysis/food-delivery-time-regression.html` |
