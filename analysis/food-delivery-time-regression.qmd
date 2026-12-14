@@ -67,6 +67,18 @@ hr23_med = int(round(hour_summary.loc[23, "median"]))
 hr0_med = int(round(hour_summary.loc[0, "median"]))
 hr0_count = int(hour_summary.loc[0, "count"])
 
+numeric_summary = pd.read_csv(RESULTS_DIR / "numeric_summary.csv").set_index(
+    "Variable"
+)
+n_orders = int(numeric_summary.loc["target", "count"])
+time_min = int(numeric_summary.loc["target", "min"])
+time_max = int(numeric_summary.loc["target", "max"])
+time_mean = numeric_summary.loc["target", "mean"]
+time_sd = numeric_summary.loc["target", "std"]
+dist_mean = numeric_summary.loc["dist_km", "mean"]
+dist_min = numeric_summary.loc["dist_km", "min"]
+dist_max = numeric_summary.loc["dist_km", "max"]
+
 # readable names for the variables shown in Tables 1-3
 LABELS = {
     "target": "Delivery time (minutes)",
@@ -156,7 +168,7 @@ pd.read_csv(RESULTS_DIR / "numeric_summary.csv").replace({"Variable": LABELS}).r
 pd.read_csv(RESULTS_DIR / "categorical_summary.csv").replace({"Variable": LABELS}).round(2)
 ```
 
-@tbl-training-summary shows that the cleaned training dataset contains 34,042 delivery observations with delivery times ranging from 10 to 54 minutes with a mean of 26.24 minutes and standard deviation of 9.36 minutes. This showed substantial variation in delivery times. Additionally, we see straight-line distances averaging 9.59 km with observed distances ranging from 1.47 km to 20.97 km. 
+@tbl-training-summary shows that the cleaned training dataset contains `{python} f"{n_orders:,}"` delivery observations with delivery times ranging from `{python} time_min` to `{python} time_max` minutes with a mean of `{python} f"{time_mean:.2f}"` minutes and standard deviation of `{python} f"{time_sd:.2f}"` minutes. This showed substantial variation in delivery times. Additionally, we see straight-line distances averaging `{python} f"{dist_mean:.2f}"` km with observed distances ranging from `{python} f"{dist_min:.2f}"` km to `{python} f"{dist_max:.2f}"` km.
 
 The categorical features (@tbl-categorical-summary) show us that motorcycles are the most common delivery vehicle type with over 50% of deliveries made on motorcycles. Metropolitan areas account for over 75% of non-missing city-category observations and only 2.0% of non-missing festival observations occur during festivals. We'll have to account for these imbalances during interpretation of the regression results, particularly for the less frequently observed delivery conditions. 
 
