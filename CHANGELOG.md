@@ -41,4 +41,5 @@
 
 - **Peer review (reviewer: `@Jerry-John-Doviavu`, item 1):** CONTRIBUTING.md told contributors to rerun the analysis with `quarto render`, which only re-renders the report from existing outputs.
   Changed the command to `make all`, which reruns the whole pipeline from downloading the data to rendering the report.
-  Evidence: [#119](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/pull/119), [`CONTRIBUTING.md`](CONTRIBUTING.md).
+  Evidence: [#119](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/pull/119), [`CONTRIBUTING.md` (L140–L144)](CONTRIBUTING.md#L140-L144).
+   
