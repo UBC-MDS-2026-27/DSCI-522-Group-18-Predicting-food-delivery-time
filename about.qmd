@@ -22,4 +22,4 @@ She is interested in applying data science and machine learning in banking, and 
 
 ## [Shravan Chandra](https://github.com/shravnchandr)
 
-blank
+After studying engineering at PES University and working as a software and machine learning engineer at Bosch, I decided to pursue a Master of Data Science at UBC. I enjoy working on practical machine learning problems and building accessible tools that people can actually use.
