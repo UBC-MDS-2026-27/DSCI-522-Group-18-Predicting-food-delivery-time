@@ -31,6 +31,11 @@ import pandas as pd
 import pandera.pandas as pa
 
 import utils
+import os
+import sys
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.target_distribution import target_distribution_ok
 
 # Expected values ------------------------------------------------------------
 
@@ -101,11 +106,6 @@ def numeric_column(dtype, low, high, nullable=True):
             pa.Check.in_range(low, high),
         ],
     )
-
-
-def target_distribution_ok(target):
-    """Check 9: delivery times have a plausible centre and spread (minutes)."""
-    return 15 <= target.mean() <= 40 and 3 <= target.std() <= 20
 
 
 # Schema ------------------------------------------------------------------------
