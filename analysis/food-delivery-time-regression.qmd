@@ -18,6 +18,54 @@ import pandas as pd
 from pathlib import Path
 
 RESULTS_DIR = Path("results")
+
+sample_sizes = pd.read_csv(RESULTS_DIR / "model_sample_sizes.csv").set_index("Split")
+model_meta = (
+    pd.read_csv(RESULTS_DIR / "model_metadata.csv")
+    .set_index("metric")["value"]
+    .to_dict()
+)
+hour_summary = pd.read_csv(RESULTS_DIR / "order_hour_summary.csv").set_index(
+    "order_hour"
+)
+
+train_before = int(sample_sizes.loc["Training", "Orders before filtering"])
+train_dropped = int(sample_sizes.loc["Training", "Dropped orders"])
+train_after = int(sample_sizes.loc["Training", "Orders after filtering"])
+train_fit_after = int(sample_sizes.loc["Training (fit)", "Orders after filtering"])
+train_val_after = int(
+    sample_sizes.loc["Training (validation)", "Orders after filtering"]
+)
+test_before = int(sample_sizes.loc["Test", "Orders before filtering"])
+test_dropped = int(sample_sizes.loc["Test", "Dropped orders"])
+test_after = int(sample_sizes.loc["Test", "Orders after filtering"])
+
+age_15_n = int(model_meta["train_age_15_count"])
+age_50_n = int(model_meta["train_age_50_count"])
+age_15_rating_1_n = int(model_meta["train_age_15_and_rating_1_count"])
+age_50_missing_rating_n = int(model_meta["train_age_50_missing_rating_count"])
+age_16_19_n = int(model_meta["train_age_16_to_19_count"])
+age_40_49_n = int(model_meta["train_age_40_to_49_count"])
+valid_age_min_n = int(model_meta["train_valid_age_min_count"])
+valid_age_max_n = int(model_meta["train_valid_age_max_count"])
+rating_gap_n = int(model_meta["train_rating_gap_count"])
+flagged_missing_ctx_n = int(model_meta["train_flagged_missing_context"])
+flagged_vc3_n = int(model_meta["train_flagged_vehicle_cond_3"])
+
+perm_n = int(model_meta["perm_sample_size"])
+perm_repeats = int(model_meta["perm_n_repeats"])
+perm_seed = int(model_meta["perm_seed"])
+perm_top_k = int(model_meta["perm_top_features"])
+
+hr10_med = int(round(hour_summary.loc[10, "median"]))
+hr11_med = int(round(hour_summary.loc[11, "median"]))
+hr10_to_11_jump = hr11_med - hr10_med
+hr13_med = int(round(hour_summary.loc[13, "median"]))
+hr20_med = int(round(hour_summary.loc[20, "median"]))
+hr22_med = int(round(hour_summary.loc[22, "median"]))
+hr23_med = int(round(hour_summary.loc[23, "median"]))
+hr0_med = int(round(hour_summary.loc[0, "median"]))
+hr0_count = int(hour_summary.loc[0, "count"])
 ```
 
 # Summary
@@ -117,9 +165,9 @@ We'll start by examining the distribution of recorded delivery times in the trai
 
 @fig-weather-time shows us differences in the median delivery times under different weather conditions. We can see that sunny weather conditions have the shortest median delivery time at 20 minutes, while cloudy and foggy weather have the longest times at 28 minutes. Sandstorms, stormy weather and windy weather all have median delivery times of 26 minutes. Thus, the groupings suggest that different weather categories are associated with noticeably different typical delivery times. However, in each of the three groupings within this plot, we can see that the similar medians within each group can suggest that some weather conditions can provide comparable predictive information. This makes weather another potentially useful predictor of delivery time. 
 
-![Median delivery time by hour of order placement in the training dataset.](../results/order_hour.png){#fig-order-hour}
+![Median delivery time by hour of order placement in the training dataset across the active service day (08:00 to 00:00; no orders are recorded between 00:01 and 08:09).](../results/order_hour.png){#fig-order-hour}
 
-@fig-order-hour shows the median delivery times varying considerably depending on the hour the delivery was ordered. The longest median delivery times occur during the evening hours, especially between 19:00 and 21:00 which peaks at 20:00 with a delivery time of 31 minutes. The sharpest increase also happens from the hours 11:00 to 14:00, when the median delivery times range from 27-28 minutes. These periods may very well coincide with the typical dinner and lunch hours which suggests that there's increased demand for food delivery and may contribute to longer delivery times. In contrast, the orders placed between 8:00 and 10:00 have a median delivery time of 19 minutes. The noticeable differences across hours suggest that the timing of the order could be an important predictor of delivery time. 
+@fig-order-hour shows median delivery times varying considerably across the active service day. No orders are recorded between 00:01 and 08:09 in this dataset; all `{python} f"{hr0_count:,}"` training orders in the midnight bin (`00:00`, median `{python} hr0_med` minutes) occur at 00:00:00 at the end of the evening window, so the horizontal axis runs chronologically from 08:00 through 00:00. Orders placed between 08:00 and 10:00 have the shortest median delivery time at `{python} hr10_med` minutes. The sharpest increase occurs between 10:00 and 11:00, when the median jumps by `{python} hr10_to_11_jump` minutes (from `{python} hr10_med` to `{python} hr11_med` minutes), after which delivery times stay elevated at `{python} hr11_med`–`{python} hr13_med` minutes from 11:00 to 14:00 during the lunch period. After a brief mid-afternoon dip, the longest median delivery times occur in the evening between 19:00 and 21:00, peaking at 20:00 with a median of `{python} hr20_med` minutes before falling back to `{python} hr23_med`–`{python} hr22_med` minutes after 22:00. These peaks align with typical lunch and dinner demand and suggest that order timing could be an important predictor of delivery time. 
 
 ![Median delivery time by order type in the training dataset.](../results/order_type.png){#fig-order-type}
 
@@ -127,7 +175,15 @@ We'll start by examining the distribution of recorded delivery times in the trai
 
 ## Models
 
-We predict delivery time in minutes from information that is known when an order is dispatched: courier age, rating and vehicle, the number of deliveries the courier is carrying, straight-line distance, order hour, day of the week, weather, traffic, order type, festival and area type. We first remove the orders with impossible courier details (age 15 or 50, or a rating of 1 or 6).
+We predict delivery time in minutes from 13 recorded inputs covering courier attributes (age, rating, vehicle type and condition), batching (number of deliveries the courier is carrying), trip and order details (straight-line distance, order hour, day of the week, order type, festival, and area type), and recorded external conditions (weather and traffic density). In the Discussion, we return to which of these inputs are available when an order is placed versus only at dispatch or during delivery.
+
+Before fitting models, `drop_impossible()` in `scripts/train_model.py` removes orders with courier ages of 15 or 50 or ratings of 1 or 6. Although an age of 50 or a rating of 1 would be plausible in real operations, the training distribution indicates that these four values are corrupted placeholder records in the source data rather than genuine couriers. Every other non-missing courier age in the training set is spread evenly across ages 20 to 39 (`{python} f"{valid_age_min_n:,}"` to `{python} f"{valid_age_max_n:,}"` orders per age year), with `{python} age_16_19_n` orders between ages 16 and 19 and `{python} age_40_49_n` orders between ages 40 and 49, yet isolated spikes appear at age 15 (`{python} age_15_n` orders) and age 50 (`{python} age_50_n` orders). Likewise, every other non-missing rating falls between 2.5 and 5.0 (`{python} rating_gap_n` orders strictly between 1.0 and 2.5). Every training order with age 15 (`{python} age_15_rating_1_n` of `{python} age_15_n`) is paired exclusively with a rating of 1.0, and every training order with age 50 (`{python} age_50_missing_rating_n` of `{python} age_50_n`) originally carried an out-of-scale rating of 6.0 (coerced to missing during cleaning). Moreover, all `{python} flagged_missing_ctx_n` of these `{python} train_dropped` flagged training rows are simultaneously missing weather, traffic density, and order hour, and all `{python} flagged_vc3_n` carry a vehicle condition code of 3. Orders with genuinely missing ages or ratings are kept and imputed inside the modelling pipeline. Removing these placeholder records drops `{python} train_dropped` of `{python} f"{train_before:,}"` cleaned training orders and `{python} test_dropped` of `{python} f"{test_before:,}"` cleaned test orders, leaving final sample sizes of `{python} f"{train_after:,}"` training orders (`{python} f"{train_fit_after:,}"` for fitting and `{python} f"{train_val_after:,}"` for validation) and `{python} f"{test_after:,}"` held-out test orders (@tbl-sample-sizes).
+
+```{python}
+#| label: tbl-sample-sizes
+#| tbl-cap: "Order counts before and after removing placeholder courier records in scripts/train_model.py."
+pd.read_csv(RESULTS_DIR / "model_sample_sizes.csv")
+```
 
 We judge models by mean absolute error (MAE), the average number of minutes a prediction is off by, because it is easy to interpret for an estimated delivery time. To choose between models without touching the test set, we hold out the last week of the training data (March 20 to 26) as a validation set, again so that models are evaluated on later orders than they learned from. Each model is a pipeline that fills in missing values (the median for numeric inputs, plus an indicator of which values were missing, and a "Missing" category for categorical inputs), scales numeric inputs and one-hot encodes categorical inputs. These steps are learned from the training rows only. The `scripts/train_model.py` script performs all preprocessing, training and evaluation and saves its score tables and importance figure to `results/`.
 
@@ -158,9 +214,9 @@ pd.read_csv(RESULTS_DIR / "tuning.csv").head(5).round(2)
 pd.read_csv(RESULTS_DIR / "test_scores.csv").round(2)
 ```
 
-To see which inputs the tuned tree relies on most, we shuffle one input at a time and measure how much the test MAE increases (permutation importance, @fig-importance). Inputs that are related to each other can share importance.
+To see which inputs the tuned tree relies on most, we compute permutation importance on the held-out test set in `save_importance()` (`scripts/train_model.py`, @fig-importance). Specifically, we draw a random sample of `{python} f"{perm_n:,}"` test orders (from the `{python} f"{test_after:,}"` filtered test orders, using random seed `{python} perm_seed`), shuffle each input column `{python} perm_repeats` times (`n_repeats` = `{python} perm_repeats`, `random_state` = `{python} perm_seed`), and compute the mean increase in test MAE (`scoring="neg_mean_absolute_error"`). @fig-importance displays the `{python} perm_top_k` inputs with the largest mean increase in MAE. Inputs that are related to each other can share importance.
 
-![Increase in test MAE after shuffling each important input in the tuned decision tree.](../results/permutation_importance.png){#fig-importance}
+![Mean increase in test MAE after shuffling each of the top `{python} perm_top_k` inputs in the tuned decision tree, computed via permutation importance on `{python} f"{perm_n:,}"` sampled test orders with `{python} perm_repeats` repeats (random seed `{python} perm_seed`).](../results/permutation_importance.png){#fig-importance}
 
 # Discussion
 
@@ -169,6 +225,8 @@ We started this project to examine how well food delivery times can be predicted
 Our modelling produced several findings that matched what we expected after performing exploratory data analysis. Weather, traffic density, and distance all exhibited clear differences in median delivery time and these were the three most important inputs as measured by permutation importance. However, we also encountered an unexpected result. Median delivery time varied heavily with the hour of order placement, yet it was the least important of the eight inputs shown in @fig-importance. This could be because the busiest hours for orders likely coincide with heavier traffic, meaning that the hour of the order provides limited information once traffic density is known.
 
 Transferring our findings to the real-world context of food delivery orders, our model gives us reason to believe that delivery platforms could improve their time estimates by adjusting for the current weather conditions and traffic, rather than relying mainly on distance. It is possible that more accurate estimates could increase the satisfaction of an ordering customer and reduce complaints and order cancellations. It may also lead to delivery drivers receiving more tips as there would be fewer instances of deliveries taking longer than predicted. There may also be an opportunity for the delivery platforms to use weather and traffic density to optimize courier assignments and pay during periods of inclement weather or heavy traffic. For example, a delivery service with close ties to a ride-hailing service, such as Uber and Uber Eats, may be able to draw from each other's operations to improve estimated arrival times across both apps [5].
+
+In practice, the intended users of a model like this are delivery platforms' ETA and dispatch engineering teams rather than customers computing estimates themselves, since only the platform observes courier profiles, batching assignments, and live operational feeds. Major delivery apps already produce arrival-time estimates with dedicated routing and machine learning pipelines [2, 5]; rather than replacing those systems, our results show that an interpretable decision tree capturing non-linear interactions across all 13 inputs substantially outperforms a linear regression baseline fitted on the same 13 inputs, which can help operations teams benchmark ETA adjustments and plan dispatch capacity. However, an important caveat for deployment is that not all 13 predictors are known when an order is placed. Only trip and order-context inputs—straight-line distance, order hour, day of the week, order type, area type, and festival status—are available pre-checkout. Courier age, rating, vehicle attributes, and `multiple_deliveries` are only known once a courier is assigned at dispatch (and batching can still change mid-route). Most critically, the dataset does not document whether `Road_traffic_density` and `Weatherconditions`—our two strongest predictors in @fig-importance—were recorded at order placement or observed during the delivery itself. If those variables reflect conditions encountered en route rather than information available at checkout, using them gives the model post-order information that an app would not yet have when quoting an initial ETA, so our test MAE likely overstates real-time pre-order accuracy. A production system would need to replace post-hoc traffic and weather logs with live nowcasts or short-horizon forecasts at order placement, and issue a two-stage ETA that updates once a courier is dispatched.
 
 Our analysis also had several limitations. The original source of the data is not documented, meaning the data could be partially or fully synthetic and therefore unreflective of real-world deliveries. The data is also limited to only about two months in 2022, so the model has not had the opportunity to adjust for seasonal changes or long-term trends. We were also limited to using straight-line distance for each order, which does not fully capture the real-world distance a courier must traverse to deliver an order [4]. Since we chose a decision tree rather than SVR for interpretability despite the SVR model scoring better on validation data, we only tuned a decision tree. It is possible that tuning an SVR model could have led to results that were strong enough to override the decision tree's interpretability. Finally, permutation importance shows which inputs the model relies on rather than what causes deliveries to take longer. Related inputs like order hour and traffic density can share importance with each other.
 

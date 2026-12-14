@@ -76,16 +76,26 @@ You can also ask Make to build any specific output file directly, such as `docke
 
 | Stage | Script or tool | Key outputs |
 | :--- | :--- | :--- |
-| Download raw data (Kaggle v1) | `scripts/download_data.py` | `data/raw/train.csv`, `data/raw/test.csv` |
+| Download raw data (Kaggle v1) | `scripts/download_data.py` (uses `src/download_dataset.py`) | `data/raw/train.csv`, `data/raw/test.csv` |
 | Validate raw data | `scripts/validate_data.py` | `data/processed/delivery_train_validated.csv` |
-| Split by date (cutoff: Mar 27, 2022) | `scripts/split_data.py` | `data/processed/delivery_{train,test}_split.csv` |
+| Split by date (cutoff: Mar 27, 2022) | `scripts/split_data.py` (uses `src/split_by_date.py`) | `data/processed/delivery_{train,test}_split.csv` |
 | Clean & engineer features | `scripts/clean_data.py` | `data/processed/delivery_{train,test}_clean.csv` |
 | Validate cleaned data (train and test) | `scripts/validate_processed_data.py` | `results/processed_validation_{train,test}.csv` |
 | Check correlations (train only) | `scripts/check_correlations.py` | `results/correlations_train.csv` |
-| Exploratory analysis (train only) | `scripts/exploratory_analysis.py` | Summary CSVs & PNG figures in `results/` |
-| Train, tune & evaluate models | `scripts/train_model.py` | Score tables & feature plot in `results/`, `models/delivery_time_model.joblib` |
+| Exploratory analysis (train only) | `scripts/exploratory_analysis.py` (uses `src/eda_summary.py`) | Summary CSVs (including `order_hour_summary.csv`) & PNG figures in `results/` |
+| Train, tune & evaluate models | `scripts/train_model.py` | Score tables, sample sizes (`model_sample_sizes.csv`), model settings (`model_metadata.csv`) & feature plot in `results/`, `models/delivery_time_model.joblib` |
 | Render Quarto report | `quarto render` | `analysis/food-delivery-time-regression.html` |
 | Publish report for GitHub Pages | `make publish` | `docs/index.html`, `docs/.nojekyll` |
+
+### Run the tests
+
+The reusable functions used by the scripts live in [`src/`](src), and their unit tests live in [`tests/`](tests). The tests use [pytest](https://docs.pytest.org/), which is already installed in the Docker image. Run them from the root of the repository so that Python can find the `src` package:
+
+```sh
+docker compose run --rm analysis-env uv run --locked python -m pytest
+```
+
+Pytest prints one dot for each passing test and a summary at the end. Running plain `uv run pytest` instead gives `ModuleNotFoundError: No module named 'src'`, because only `python -m pytest` adds the repository root to the places Python looks for modules.
 
 ## Limitations
 

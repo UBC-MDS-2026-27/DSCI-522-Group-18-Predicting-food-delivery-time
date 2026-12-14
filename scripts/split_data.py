@@ -1,11 +1,16 @@
 """Split the labeled food delivery CSV chronologically into train and test data."""
 
+import os
 from pathlib import Path
+import sys
 
 import click
 import pandas as pd
 
 import utils
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.split_by_date import split_by_date
 
 
 @click.command()
@@ -52,27 +57,14 @@ def main(input_path: Path, train_output: Path, test_output: Path) -> None:
     utils.require_distinct_paths(input_path, train_output, test_output)
 
     orders = pd.read_csv(input_path)
-    orders.columns = orders.columns.str.strip()
-    orders["ID"] = orders["ID"].str.strip()
-    if not orders["ID"].is_unique:
-        raise click.ClickException("Order IDs must be unique before splitting.")
+    try:
+        train, test = split_by_date(orders)
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
 
-    orders["Order_Date"] = pd.to_datetime(
-        orders["Order_Date"].astype("string").str.strip(),
-        format="%d-%m-%Y",
-        errors="coerce",
-    )
-    missing_dates = orders["Order_Date"].isna().sum()
+    missing_dates = len(orders) - len(train) - len(test)
     if missing_dates:
         click.echo(f"Skipping {missing_dates:,} orders without a valid date.", err=True)
-
-    test_start = pd.Timestamp("2022-03-27")
-    train = orders.loc[orders["Order_Date"] < test_start]
-    test = orders.loc[orders["Order_Date"] >= test_start]
-    if train.empty or test.empty:
-        raise click.ClickException(
-            "The input must contain orders on both sides of the split."
-        )
 
     for split, output_path in ((train, train_output), (test, test_output)):
         output_path.parent.mkdir(parents=True, exist_ok=True)
