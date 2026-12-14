@@ -12,12 +12,17 @@ Usage:
         --threshold 0.9
 """
 
+import os
+import sys
 from pathlib import Path
 
 import click
 import pandas as pd
 
 import utils
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.correlation_pairs import correlation_pairs
 
 FEATURES = [
     "Age",
@@ -68,30 +73,15 @@ def main(train_path: Path, output: Path, threshold: float) -> None:
         click.ClickException: A feature is too strongly correlated with the target.
     """
     train = pd.read_csv(train_path)
-    features = train[FEATURES]
-    target = train["target"]
-
-    with_target = features.corrwith(target).abs()
-    pairs = features.corr().abs().stack()
-    pairs = pairs[pairs.index.get_level_values(0) < pairs.index.get_level_values(1)]
 
     # one row per pair, saved before any check can stop the script
-    correlations = pd.concat(
-        [
-            pd.DataFrame(
-                {"var1": with_target.index, "var2": "target", "abs_corr": with_target}
-            ),
-            pd.DataFrame(
-                {
-                    "var1": pairs.index.get_level_values(0),
-                    "var2": pairs.index.get_level_values(1),
-                    "abs_corr": pairs.values,
-                }
-            ),
-        ]
-    ).round({"abs_corr": 2})
+    correlations = correlation_pairs(train, FEATURES, "target")
+    target_rows = correlations[correlations["var2"] == "target"]
+    with_target = target_rows.set_index("var1")["abs_corr"]
+    pairs = correlations[correlations["var2"] != "target"]
+
     output.parent.mkdir(parents=True, exist_ok=True)
-    correlations.to_csv(output, index=False)
+    correlations.round({"abs_corr": 2}).to_csv(output, index=False)
     click.echo(f"Correlations saved to {output}")
 
     # Check 10: No anomalous correlations between target/response variable
@@ -106,12 +96,12 @@ def main(train_path: Path, output: Path, threshold: float) -> None:
     )
 
     # Check 11: No anomalous correlations between features/explanatory variables
-    strong = pairs[pairs > threshold].round(2)
+    strong = pairs[pairs["abs_corr"] > threshold].round({"abs_corr": 2})
     if strong.empty:
         click.echo(f"Feature-feature: all below {threshold}")
     else:
         click.echo(f"Warning: {len(strong)} feature pairs above {threshold}:")
-        click.echo(strong.to_string())
+        click.echo(strong.to_string(index=False))
 
 
 if __name__ == "__main__":
