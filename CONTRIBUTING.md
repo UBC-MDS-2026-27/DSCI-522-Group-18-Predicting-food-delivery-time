@@ -137,10 +137,10 @@ More detail: [Working in a container over ssh with Positron](https://ubc-dsci.gi
 
 </details>
 
-To re-run the analysis and render the report without opening the container:
+To re-run the full analysis (download, validation, scripts and the report) without opening the container:
 
 ``` bash
-docker compose run --rm analysis-env uv run quarto render
+docker compose run --rm analysis-env make all
 ```
 
 ### Adding or updating a package
