@@ -1,0 +1,22 @@
+---
+title: "About"
+format: html
+---
+
+We are four students in the Master of Data Science program at the University of British Columbia.
+
+## [Steven Mou](https://github.com/Stevenm19)
+
+blank
+
+## [Owen Lin](https://github.com/owenlin926)
+
+blank
+
+## [Rachel Lee](https://github.com/rlee822)
+
+blank
+
+## [Shravan Chandra](https://github.com/shravnchandr)
+
+blank
