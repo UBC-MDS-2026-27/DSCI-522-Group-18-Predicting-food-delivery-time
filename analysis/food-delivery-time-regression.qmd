@@ -66,6 +66,26 @@ hr22_med = int(round(hour_summary.loc[22, "median"]))
 hr23_med = int(round(hour_summary.loc[23, "median"]))
 hr0_med = int(round(hour_summary.loc[0, "median"]))
 hr0_count = int(hour_summary.loc[0, "count"])
+
+# readable names for the variables shown in Tables 1-3
+LABELS = {
+    "target": "Delivery time (minutes)",
+    "dist_km": "Distance (km)",
+    "Age": "Courier age (years)",
+    "Rating": "Courier rating (1-5)",
+    "order_hour": "Order hour (0-23)",
+    "multiple_deliveries": "Multiple deliveries (0-3)",
+    "Vehicle_condition": "Vehicle condition (0-3)",
+    "Type_of_vehicle": "Vehicle type",
+    "Weatherconditions": "Weather",
+    "Road_traffic_density": "Road traffic density",
+    "Type_of_order": "Order type",
+    "Festival": "Festival day",
+    "City": "City type",
+    "date": "Order date",
+    "dow": "Day of week (0 = Monday, 6 = Sunday)",
+    "ID": "Order ID",
+}
 ```
 
 # Summary
@@ -128,12 +148,12 @@ First, we summarized the numerical features and investigated for possible missin
 ```{python}
 #| label: tbl-training-summary
 #| tbl-cap: "Summary statistics for selected numerical variables in the training dataset."
-pd.read_csv(RESULTS_DIR / "numeric_summary.csv").round(2)
+pd.read_csv(RESULTS_DIR / "numeric_summary.csv").replace({"Variable": LABELS}).round(2)
 ```
 ```{python}
 #| label: tbl-categorical-summary
 #| tbl-cap: "Summary of categorical variables in the training dataset."
-pd.read_csv(RESULTS_DIR / "categorical_summary.csv").round(2)
+pd.read_csv(RESULTS_DIR / "categorical_summary.csv").replace({"Variable": LABELS}).round(2)
 ```
 
 @tbl-training-summary shows that the cleaned training dataset contains 34,042 delivery observations with delivery times ranging from 10 to 54 minutes with a mean of 26.24 minutes and standard deviation of 9.36 minutes. This showed substantial variation in delivery times. Additionally, we see straight-line distances averaging 9.59 km with observed distances ranging from 1.47 km to 20.97 km. 
@@ -143,7 +163,7 @@ The categorical features (@tbl-categorical-summary) show us that motorcycles are
 ```{python}
 #| label: tbl-missing-values
 #| tbl-cap: "Missing values in the processed training dataset."
-pd.read_csv(RESULTS_DIR / "missing_values.csv").round(2)
+pd.read_csv(RESULTS_DIR / "missing_values.csv").replace({"Variable": LABELS}).round(2)
 ```
 We see from @tbl-missing-values that the straight-line distance has the highest proportion of missing observations (8.54%) followed by rating (4.36%), age (4.07%) and order hour (3.85%). All remaining predictors have less than 3% missing values. Since all predictors have a relatively low proportion of missing observations, we'll retain these features for regression modelling. However, the missing numerical and categorical values will be imputed within the modelling pipeline.
 
