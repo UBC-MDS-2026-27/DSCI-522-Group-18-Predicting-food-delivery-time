@@ -86,7 +86,12 @@ results/processed_validation_test.csv: scripts/validate_processed_data.py script
 		--output results/processed_validation_test.csv
 
 # Check the cleaned training set for anomalous feature-target and feature-feature correlations.
-results/correlations_train.csv: scripts/check_correlations.py scripts/utils.py data/processed/delivery_train_clean.csv $(ENV_FILES)
+results/correlations_train.csv: \
+	scripts/check_correlations.py \
+	scripts/utils.py \
+	src/correlation_pairs.py \
+	data/processed/delivery_train_clean.csv \
+	$(ENV_FILES)
 	uv run --locked python scripts/check_correlations.py \
 		--train data/processed/delivery_train_clean.csv \
 		--output results/correlations_train.csv \
@@ -98,6 +103,7 @@ $(EDA_TABLES) $(EDA_FIGURES) &: \
 	scripts/exploratory_analysis.py \
 	scripts/utils.py \
 	src/eda_summary.py \
+	src/target_distribution.py \
 	data/processed/delivery_train_clean.csv \
 	results/processed_validation_train.csv \
 	results/correlations_train.csv \
