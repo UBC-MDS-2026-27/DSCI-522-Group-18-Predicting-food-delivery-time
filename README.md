@@ -1,7 +1,7 @@
 # Predicting Delivery Time for Online Food Orders
 
 **Authors:** Steven Mou, Owen Lin, Rachel Lee, Shravan Chandra  
-**Rendered report:** [Read the published report on GitHub Pages](https://ubc-mds-2026-27.github.io/DSCI-522-Group-18-Predicting-food-delivery-time/)
+**Project website:** [https://ubc-mds-2026-27.github.io/DSCI-522-Group-18-Predicting-food-delivery-time/](https://ubc-mds-2026-27.github.io/DSCI-522-Group-18-Predicting-food-delivery-time/) (report: [HTML](https://ubc-mds-2026-27.github.io/DSCI-522-Group-18-Predicting-food-delivery-time/analysis/food-delivery-time-regression.html), [PDF](https://ubc-mds-2026-27.github.io/DSCI-522-Group-18-Predicting-food-delivery-time/analysis/food-delivery-time-regression.pdf))
 
 ## Summary
 
@@ -11,7 +11,7 @@ In this project, we examine whether food delivery time can be predicted from ord
 
 ### Prerequisites
 
-You need [Git](https://git-scm.com/install) and [Docker Desktop](https://www.docker.com/products/docker-desktop/), which includes Docker Compose. Start Docker Desktop before running the commands below. The project's Docker image already includes Quarto, `uv`, and the Python environment locked in [`uv.lock`](uv.lock).
+You need [Git](https://git-scm.com/install) and [Docker Desktop](https://www.docker.com/products/docker-desktop/), which includes Docker Compose. Start Docker Desktop before running the commands below. The project's Docker image already includes Quarto, `uv`, and the Python environment locked in [`uv.lock`](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/blob/main/uv.lock).
 
 ### 1. Clone the repository
 
@@ -51,7 +51,7 @@ git config --global user.email "you@example.com"
 
 ### 3. Pull the Docker image
 
-Download the project image specified in [`docker-compose.yml`](docker-compose.yml):
+Download the project image specified in [`docker-compose.yml`](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/blob/main/docker-compose.yml):
 
 ```sh
 docker compose pull
@@ -59,34 +59,34 @@ docker compose pull
 
 ### 4. Run the full analysis with Make
 
-Use the [`Makefile`](Makefile) inside the container to run every stage of the pipeline in order, render the Quarto report, and copy it to `docs/index.html` for GitHub Pages. This requires internet access to download version 1 of the Food Delivery Dataset from Kaggle (no Kaggle account or API token is needed), stops immediately if any validation check or script fails, and takes about 5–10 minutes because of the model comparison and tuning step:
+Use the [`Makefile`](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/blob/main/Makefile) inside the container to run every stage of the pipeline in order and render the project website (this page, the report in HTML and PDF, and an about page) into `docs/` for GitHub Pages. This requires internet access to download version 1 of the Food Delivery Dataset from Kaggle (no Kaggle account or API token is needed), stops immediately if any validation check or script fails, and takes about 5–10 minutes because of the model comparison and tuning step:
 
 ```sh
 docker compose run --rm analysis-env make all
 ```
 
-When the command finishes, open `analysis/food-delivery-time-regression.html` or `docs/index.html` in a browser to read the report. The `--rm` flag removes the container automatically when the command exits, while all generated outputs remain in your project folder.
+When the command finishes, open `docs/index.html` in a browser to see the website, or `docs/analysis/food-delivery-time-regression.html` (or `.pdf`) to read the report. The `--rm` flag removes the container automatically when the command exits, while all generated outputs remain in your project folder.
 
 ### Using the Makefile
 
-The [`Makefile`](Makefile) defines real file targets and dependencies for every stage of the analysis, so GNU Make only reruns a stage when its script or input files have changed. Running `make all` a second time without modifying any inputs or scripts does nothing.
+The [`Makefile`](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/blob/main/Makefile) defines real file targets and dependencies for every stage of the analysis, so GNU Make only reruns a stage when its script or input files have changed. Running `make all` a second time without modifying any inputs or scripts does nothing.
 
-To delete every file created by the pipeline and rerun the analysis from a clean slate, run `make clean` followed by `make all`. The `clean` target removes the downloaded raw CSVs, processed splits, validation summaries, figures, result tables, saved model, and rendered HTML under `analysis/`, while keeping `docs/` intact so GitHub Pages continues serving the published report until the next `make all` replaces it:
+To delete every file created by the pipeline and rerun the analysis from a clean slate, run `make clean` followed by `make all`. The `clean` target removes the downloaded raw CSVs, processed splits, validation summaries, figures, result tables, saved model, and the website in `docs/`:
 
 ```sh
 docker compose run --rm analysis-env make clean
 docker compose run --rm analysis-env make all
 ```
 
-To rebuild only the published report in `docs/index.html` (and any upstream outputs whose inputs or scripts changed), run the `publish` target:
+To rebuild only the website in `docs/` (and any upstream outputs whose inputs or scripts changed), run the `publish` target:
 
 ```sh
 docker compose run --rm analysis-env make publish
 ```
 
-After `make all` or `make publish` updates `docs/index.html`, commit and push `docs/` so GitHub Pages serves the updated report.
+After `make all` or `make publish` updates `docs/`, commit and push `docs/` (including `docs/.nojekyll`) so GitHub Pages serves the updated website.
 
-You can also ask Make to build any specific output file directly, such as `docker compose run --rm analysis-env make analysis/food-delivery-time-regression.html`, and Make will run only the stages required to bring that file up to date. The table below summarizes the stages managed by the [`Makefile`](Makefile) and their outputs:
+You can also ask Make to build any specific output file directly, such as `docker compose run --rm analysis-env make results/correlations_train.csv`, and Make will run only the stages required to bring that file up to date. The table below summarizes the stages managed by the [`Makefile`](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/blob/main/Makefile) and their outputs:
 
 | Stage | Script or tool | Key outputs |
 | :--- | :--- | :--- |
@@ -98,12 +98,11 @@ You can also ask Make to build any specific output file directly, such as `docke
 | Check correlations (train only) | `scripts/check_correlations.py` (uses `src/correlation_pairs.py`) | `results/correlations_train.csv` |
 | Exploratory analysis (train only) | `scripts/exploratory_analysis.py` (uses `src/eda_summary.py`) | Summary CSVs (including `order_hour_summary.csv`) & PNG figures in `results/` |
 | Train, tune & evaluate models | `scripts/train_model.py` | Score tables, sample sizes (`model_sample_sizes.csv`), model settings (`model_metadata.csv`) & feature plot in `results/`, `models/delivery_time_model.joblib` |
-| Render Quarto report | `quarto render` | `analysis/food-delivery-time-regression.html` |
-| Publish report for GitHub Pages | `make publish` | `docs/index.html`, `docs/.nojekyll` |
+| Render the website (homepage, report in HTML and PDF, about page) | `make publish` (`quarto render`) | `docs/index.html`, `docs/analysis/food-delivery-time-regression.{html,pdf}`, `docs/about.html` |
 
 ### Run the tests
 
-The reusable functions used by the scripts live in [`src/`](src), and their unit tests live in [`tests/`](tests). The tests use [pytest](https://docs.pytest.org/), which is already installed in the Docker image. Run them from the root of the repository so that Python can find the `src` package:
+The reusable functions used by the scripts live in [`src/`](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/tree/main/src), and their unit tests live in [`tests/`](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/tree/main/tests). The tests use [pytest](https://docs.pytest.org/), which is already installed in the Docker image. Run them from the root of the repository so that Python can find the `src` package:
 
 ```sh
 docker compose run --rm analysis-env uv run --locked python -m pytest
@@ -117,11 +116,11 @@ The original source of the Food Delivery Dataset is not documented, so the data 
 
 ## Contributing and community guidelines
 
-See our [contributing guidelines](CONTRIBUTING.md) for how to report issues and suggest changes, and our [code of conduct](CODE_OF_CONDUCT.md) for expected behaviour in this project.
+See our [contributing guidelines](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/blob/main/CONTRIBUTING.md) for how to report issues and suggest changes, and our [code of conduct](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/blob/main/CODE_OF_CONDUCT.md) for expected behaviour in this project.
 
 ## Licenses
 
-The code in this repository is licensed under the MIT License, while the report and other non-code materials are licensed under CC BY-NC-ND 4.0 (see [LICENSE.md](LICENSE.md) for full terms). For the [Food Delivery Dataset](https://www.kaggle.com/datasets/gauravmalik26/food-delivery-dataset) (Gaurav Malik), Kaggle lists the license as "Other (specified in description)" without stating any terms; we use it strictly for non-commercial, educational purposes.
+The code in this repository is licensed under the MIT License, while the report and other non-code materials are licensed under CC BY-NC-ND 4.0 (see [LICENSE.md](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/blob/main/LICENSE.md) for full terms). For the [Food Delivery Dataset](https://www.kaggle.com/datasets/gauravmalik26/food-delivery-dataset) (Gaurav Malik), Kaggle lists the license as "Other (specified in description)" without stating any terms; we use it strictly for non-commercial, educational purposes.
 
 ## AI use statement
 
