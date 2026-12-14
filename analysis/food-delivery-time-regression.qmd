@@ -3,6 +3,7 @@ title: "Predicting Food Delivery Time from Order and External Conditions"
 author: "Steven Mou, Owen Lin, Rachel Lee, Shravan Chandra"
 date: "2026/11/21"
 jupyter: python3
+bibliography: references.bib
 format:
   html:
     include-in-header:
@@ -78,6 +79,41 @@ time_sd = numeric_summary.loc["target", "std"]
 dist_mean = numeric_summary.loc["dist_km", "mean"]
 dist_min = numeric_summary.loc["dist_km", "min"]
 dist_max = numeric_summary.loc["dist_km", "max"]
+time_median = int(numeric_summary.loc["target", "50%"])
+
+missing = pd.read_csv(RESULTS_DIR / "missing_values.csv").set_index("Variable")[
+    "Missing (%)"
+]
+miss_dist = missing["dist_km"]
+miss_rating = missing["Rating"]
+miss_age = missing["Age"]
+miss_hour = missing["order_hour"]
+miss_rest_max = missing.drop(["dist_km", "Rating", "Age", "order_hour"]).max()
+
+categorical = pd.read_csv(RESULTS_DIR / "categorical_summary.csv").set_index(
+    "Variable"
+)
+motorcycle_pct = (
+    100
+    * categorical.loc["Type_of_vehicle", "freq"]
+    / categorical.loc["Type_of_vehicle", "count"]
+)
+metro_pct = 100 * categorical.loc["City", "freq"] / categorical.loc["City", "count"]
+festival_pct = 100 - (
+    100 * categorical.loc["Festival", "freq"] / categorical.loc["Festival", "count"]
+)
+
+test_share = 100 * test_before / (train_before + test_before)
+
+test_scores = pd.read_csv(RESULTS_DIR / "test_scores.csv").set_index("Model")
+tree_mae = test_scores.loc["Tuned decision tree", "Test MAE (min)"]
+tree_r2 = test_scores.loc["Tuned decision tree", "R²"]
+base_mae = test_scores.loc["Linear regression (baseline)", "Test MAE (min)"]
+base_r2 = test_scores.loc["Linear regression (baseline)", "R²"]
+
+best_tuning = pd.read_csv(RESULTS_DIR / "tuning.csv").iloc[0]
+best_depth = best_tuning["Maximum depth"]
+best_leaf = int(best_tuning["Minimum leaf size"])
 
 # readable names for the variables shown in Tables 1-3
 LABELS = {
@@ -102,21 +138,21 @@ LABELS = {
 
 # Summary
 
-This project investigates whether food delivery times can be predicted using order characteristics and external conditions, including traffic density, weather, and time of day. Using the Food Delivery Dataset published by Gaurav Malik [1], we develop and compare regression models to predict recorded delivery durations in minutes. Model performance is evaluated primarily using mean absolute error (MAE), which expresses prediction error in minutes. The best-performing model was a tuned decision tree (maximum depth 15, minimum leaf size 40), which achieved a test MAE of 3.37 minutes and an R² of 0.80, compared to a linear regression baseline with an MAE of 4.77 minutes and an R² of 0.60. Permutation importance showed that the model relied most on weather and traffic density, followed by distance and courier rating. These findings may help improve delivery-time estimation, although limitations in the dataset and the observational nature of the analysis restrict their generalizability. A delivery app user at home should also expect longer waits during traffic jams and in cloudy or foggy weather.
+This project investigates whether food delivery times can be predicted using order characteristics and external conditions, including traffic density, weather, and time of day. Using the Food Delivery Dataset published by Gaurav Malik [@malik2022food], we develop and compare regression models to predict recorded delivery durations in minutes. Model performance is evaluated primarily using mean absolute error (MAE), which expresses prediction error in minutes. The best-performing model was a tuned decision tree (maximum depth `{python} best_depth`, minimum leaf size `{python} best_leaf`), which achieved a test MAE of `{python} f"{tree_mae:.2f}"` minutes and an R² of `{python} f"{tree_r2:.2f}"`, compared to a linear regression baseline with an MAE of `{python} f"{base_mae:.2f}"` minutes and an R² of `{python} f"{base_r2:.2f}"`. Permutation importance showed that the model relied most on weather and traffic density, followed by distance and courier rating. These findings may help improve delivery-time estimation, although limitations in the dataset and the observational nature of the analysis restrict their generalizability. A delivery app user at home should also expect longer waits during traffic jams and in cloudy or foggy weather.
 
 # Introduction
 
-Online food delivery services rely on accurate delivery-time estimates to manage customer expectations and improve operational efficiency. However, delivery times can vary considerably depending on factors such as travel distance, traffic congestion, weather conditions, and order timing. Previous research has explored machine learning approaches for estimating food delivery arrival times, demonstrating their potential to improve prediction accuracy and support delivery operations [2, 3].
+Online food delivery services rely on accurate delivery-time estimates to manage customer expectations and improve operational efficiency. However, delivery times can vary considerably depending on factors such as travel distance, traffic congestion, weather conditions, and order timing. Previous research has explored machine learning approaches for estimating food delivery arrival times, demonstrating their potential to improve prediction accuracy and support delivery operations [@hildebrandt2022supervised; @yalcinkaya2024comparative].
 
 This project aims to answer the following research question: To what extent can food delivery times be predicted using order characteristics, delivery conditions, and external factors such as traffic, weather, and time of day? In addition to evaluating predictive performance, we investigate which recorded factors are most strongly associated with variation in delivery times. Understanding these relationships may provide insights into the conditions under which deliveries tend to take longer, although these associations do not necessarily imply causation.
 
-To investigate this question, we use the Food Delivery Dataset published by Gaurav Malik on Kaggle [1]. Each observation represents an individual food delivery and contains information about the order, delivery personnel, geographic locations, weather, traffic conditions, and other delivery characteristics. Our response variable is the recorded delivery time, measured in minutes. Candidate predictors include the type of order, order time, distance between the restaurant and delivery location, road traffic density, and weather conditions. We use supervised regression methods to predict delivery duration and evaluate their performance on later, held-out observations.
+To investigate this question, we use the Food Delivery Dataset published by Gaurav Malik on Kaggle [@malik2022food]. Each observation represents an individual food delivery and contains information about the order, delivery personnel, geographic locations, weather, traffic conditions, and other delivery characteristics. Our response variable is the recorded delivery time, measured in minutes. Candidate predictors include the type of order, order time, distance between the restaurant and delivery location, road traffic density, and weather conditions. We use supervised regression methods to predict delivery duration and evaluate their performance on later, held-out observations.
 
 # Methods
 
 ## Data
 
-The dataset used in this project is version 1 of the "Food Delivery Dataset" published by Gaurav Malik on Kaggle [1]. This dataset contains individual food delivery records which contain information about delivery personnel, order characteristics, geographic conditions, weather conditions, and road traffic density.
+The dataset used in this project is version 1 of the "Food Delivery Dataset" published by Gaurav Malik on Kaggle [@malik2022food]. This dataset contains individual food delivery records which contain information about delivery personnel, order characteristics, geographic conditions, weather conditions, and road traffic density.
 
 Each row in this dataset represents a single food delivery order, and the response variable is the recorded delivery duration in minutes (`Time_taken(min)`).
 
@@ -139,7 +175,7 @@ The original idea here was to merge the given train and test sets if the shapes 
 
 ### Splitting the data
 
-Before any exploration, we hold out the last 11 days of orders (from March 27, 2022, about 25% of the data) as the test set. Splitting by date rather than at random means the model is evaluated on orders placed after every order it learned from, as it would be when used in practice. The split is performed by `scripts/split_data.py`, which saves `data/processed/delivery_train_split.csv` and `data/processed/delivery_test_split.csv`. The test set is not used again until the final evaluation.
+Before any exploration, we hold out the last 11 days of orders (from March 27, 2022, about `{python} f"{test_share:.0f}"`% of the data) as the test set. Splitting by date rather than at random means the model is evaluated on orders placed after every order it learned from, as it would be when used in practice. The split is performed by `scripts/split_data.py`, which saves `data/processed/delivery_train_split.csv` and `data/processed/delivery_test_split.csv`. The test set is not used again until the final evaluation.
 
 
 ### Clean the data
@@ -170,20 +206,20 @@ pd.read_csv(RESULTS_DIR / "categorical_summary.csv").replace({"Variable": LABELS
 
 @tbl-training-summary shows that the cleaned training dataset contains `{python} f"{n_orders:,}"` delivery observations with delivery times ranging from `{python} time_min` to `{python} time_max` minutes with a mean of `{python} f"{time_mean:.2f}"` minutes and standard deviation of `{python} f"{time_sd:.2f}"` minutes. This showed substantial variation in delivery times. Additionally, we see straight-line distances averaging `{python} f"{dist_mean:.2f}"` km with observed distances ranging from `{python} f"{dist_min:.2f}"` km to `{python} f"{dist_max:.2f}"` km.
 
-The categorical features (@tbl-categorical-summary) show us that motorcycles are the most common delivery vehicle type with over 50% of deliveries made on motorcycles. Metropolitan areas account for over 75% of non-missing city-category observations and only 2.0% of non-missing festival observations occur during festivals. We'll have to account for these imbalances during interpretation of the regression results, particularly for the less frequently observed delivery conditions. 
+The categorical features (@tbl-categorical-summary) show us that motorcycles are the most common delivery vehicle type with `{python} f"{motorcycle_pct:.0f}"`% of deliveries made on motorcycles. Metropolitan areas account for `{python} f"{metro_pct:.0f}"`% of non-missing city-category observations and only `{python} f"{festival_pct:.1f}"`% of non-missing festival observations occur during festivals. We'll have to account for these imbalances during interpretation of the regression results, particularly for the less frequently observed delivery conditions. 
 
 ```{python}
 #| label: tbl-missing-values
 #| tbl-cap: "Missing values in the processed training dataset."
 pd.read_csv(RESULTS_DIR / "missing_values.csv").replace({"Variable": LABELS}).round(2)
 ```
-We see from @tbl-missing-values that the straight-line distance has the highest proportion of missing observations (8.54%) followed by rating (4.36%), age (4.07%) and order hour (3.85%). All remaining predictors have less than 3% missing values. Since all predictors have a relatively low proportion of missing observations, we'll retain these features for regression modelling. However, the missing numerical and categorical values will be imputed within the modelling pipeline.
+We see from @tbl-missing-values that the straight-line distance has the highest proportion of missing observations (`{python} f"{miss_dist:.2f}"`%) followed by rating (`{python} f"{miss_rating:.2f}"`%), age (`{python} f"{miss_age:.2f}"`%) and order hour (`{python} f"{miss_hour:.2f}"`%). All remaining predictors have at most `{python} f"{miss_rest_max:.2f}"`% missing values. Since all predictors have a relatively low proportion of missing observations, we'll retain these features for regression modelling. However, the missing numerical and categorical values will be imputed within the modelling pipeline.
 
 We'll start by examining the distribution of recorded delivery times in the training dataset. 
 
 ![Distribution of delivery times in the training dataset.](../results/delivery_distribution.png){#fig-delivery-distribution}
 
-@fig-delivery-distribution shows the distribution of delivery times in the training dataset. With delivery times ranging from 10 to 54 minutes, it seems to be slightly right-skewed with the greatest concentration of observations occurring between 24 and 30 minutes. The distribution progressively has far fewer deliveries taking longer than 30 minutes. However, from the numerical summaries above, we see that the mean 26.24 minutes is quite similar to the median of 26 minutes, which suggests limited overall skewness. 
+@fig-delivery-distribution shows the distribution of delivery times in the training dataset. With delivery times ranging from `{python} time_min` to `{python} time_max` minutes, it seems to be slightly right-skewed with the greatest concentration of observations occurring between 24 and 30 minutes. The distribution progressively has far fewer deliveries taking longer than 30 minutes. However, from the numerical summaries above, we see that the mean `{python} f"{time_mean:.2f}"` minutes is quite similar to the median of `{python} time_median` minutes, which suggests limited overall skewness. 
 
 ![Relationship between straight-line delivery distance and delivery time, using a sample of training observations.](../results/distance_time.png){#fig-distance-time}
 
@@ -252,22 +288,19 @@ To see which inputs the tuned tree relies on most, we compute permutation import
 
 # Discussion
 
-We started this project to examine how well food delivery times can be predicted from their order details and external conditions. Our tuned decision tree shows that they can be predicted fairly well, as it predicted delivery times for later, unseen orders with an MAE of 3.37 minutes and an R² of 0.80. It outperformed a linear regression baseline, which had an MAE of 4.77 minutes and an R² of 0.60.
+We started this project to examine how well food delivery times can be predicted from their order details and external conditions. Our tuned decision tree shows that they can be predicted fairly well, as it predicted delivery times for later, unseen orders with an MAE of `{python} f"{tree_mae:.2f}"` minutes and an R² of `{python} f"{tree_r2:.2f}"`. It outperformed a linear regression baseline, which had an MAE of `{python} f"{base_mae:.2f}"` minutes and an R² of `{python} f"{base_r2:.2f}"`.
 
 Our modelling produced several findings that matched what we expected after performing exploratory data analysis. Weather, traffic density, and distance all exhibited clear differences in median delivery time and these were the three most important inputs as measured by permutation importance. However, we also encountered an unexpected result. Median delivery time varied heavily with the hour of order placement, yet it was the least important of the eight inputs shown in @fig-importance. This could be because the busiest hours for orders likely coincide with heavier traffic, meaning that the hour of the order provides limited information once traffic density is known.
 
-Transferring our findings to the real-world context of food delivery orders, our model gives us reason to believe that delivery platforms could improve their time estimates by adjusting for the current weather conditions and traffic, rather than relying mainly on distance. It is possible that more accurate estimates could increase the satisfaction of an ordering customer and reduce complaints and order cancellations. It may also lead to delivery drivers receiving more tips as there would be fewer instances of deliveries taking longer than predicted. There may also be an opportunity for the delivery platforms to use weather and traffic density to optimize courier assignments and pay during periods of inclement weather or heavy traffic. For example, a delivery service with close ties to a ride-hailing service, such as Uber and Uber Eats, may be able to draw from each other's operations to improve estimated arrival times across both apps [5].
+Transferring our findings to the real-world context of food delivery orders, our model gives us reason to believe that delivery platforms could improve their time estimates by adjusting for the current weather conditions and traffic, rather than relying mainly on distance. It is possible that more accurate estimates could increase the satisfaction of an ordering customer and reduce complaints and order cancellations. It may also lead to delivery drivers receiving more tips as there would be fewer instances of deliveries taking longer than predicted. There may also be an opportunity for the delivery platforms to use weather and traffic density to optimize courier assignments and pay during periods of inclement weather or heavy traffic. For example, a delivery service with close ties to a ride-hailing service, such as Uber and Uber Eats, may be able to draw from each other's operations to improve estimated arrival times across both apps [@binaykiya2022deepeta].
 
-In practice, the intended users of a model like this are delivery platforms' ETA and dispatch engineering teams rather than customers computing estimates themselves, since only the platform observes courier profiles, batching assignments, and live operational feeds. Major delivery apps already produce arrival-time estimates with dedicated routing and machine learning pipelines [2, 5]; rather than replacing those systems, our results show that an interpretable decision tree capturing non-linear interactions across all 13 inputs substantially outperforms a linear regression baseline fitted on the same 13 inputs, which can help operations teams benchmark ETA adjustments and plan dispatch capacity. However, an important caveat for deployment is that not all 13 predictors are known when an order is placed. Only trip and order-context inputs—straight-line distance, order hour, day of the week, order type, area type, and festival status—are available pre-checkout. Courier age, rating, vehicle attributes, and `multiple_deliveries` are only known once a courier is assigned at dispatch (and batching can still change mid-route). Most critically, the dataset does not document whether `Road_traffic_density` and `Weatherconditions`—our two strongest predictors in @fig-importance—were recorded at order placement or observed during the delivery itself. If those variables reflect conditions encountered en route rather than information available at checkout, using them gives the model post-order information that an app would not yet have when quoting an initial ETA, so our test MAE likely overstates real-time pre-order accuracy. A production system would need to replace post-hoc traffic and weather logs with live nowcasts or short-horizon forecasts at order placement, and issue a two-stage ETA that updates once a courier is dispatched.
+In practice, the intended users of a model like this are delivery platforms' ETA and dispatch engineering teams rather than customers computing estimates themselves, since only the platform observes courier profiles, batching assignments, and live operational feeds. Major delivery apps already produce arrival-time estimates with dedicated routing and machine learning pipelines [@hildebrandt2022supervised; @binaykiya2022deepeta]; rather than replacing those systems, our results show that an interpretable decision tree capturing non-linear interactions across all 13 inputs substantially outperforms a linear regression baseline fitted on the same 13 inputs, which can help operations teams benchmark ETA adjustments and plan dispatch capacity. However, an important caveat for deployment is that not all 13 predictors are known when an order is placed. Only trip and order-context inputs—straight-line distance, order hour, day of the week, order type, area type, and festival status—are available pre-checkout. Courier age, rating, vehicle attributes, and `multiple_deliveries` are only known once a courier is assigned at dispatch (and batching can still change mid-route). Most critically, the dataset does not document whether `Road_traffic_density` and `Weatherconditions`—our two strongest predictors in @fig-importance—were recorded at order placement or observed during the delivery itself. If those variables reflect conditions encountered en route rather than information available at checkout, using them gives the model post-order information that an app would not yet have when quoting an initial ETA, so our test MAE likely overstates real-time pre-order accuracy. A production system would need to replace post-hoc traffic and weather logs with live nowcasts or short-horizon forecasts at order placement, and issue a two-stage ETA that updates once a courier is dispatched.
 
-Our analysis also had several limitations. The original source of the data is not documented, meaning the data could be partially or fully synthetic and therefore unreflective of real-world deliveries. The data is also limited to only about two months in 2022, so the model has not had the opportunity to adjust for seasonal changes or long-term trends. We were also limited to using straight-line distance for each order, which does not fully capture the real-world distance a courier must traverse to deliver an order [4]. Since we chose a decision tree rather than SVR for interpretability despite the SVR model scoring better on validation data, we only tuned a decision tree. It is possible that tuning an SVR model could have led to results that were strong enough to override the decision tree's interpretability. Finally, permutation importance shows which inputs the model relies on rather than what causes deliveries to take longer. Related inputs like order hour and traffic density can share importance with each other.
+Our analysis also had several limitations. The original source of the data is not documented, meaning the data could be partially or fully synthetic and therefore unreflective of real-world deliveries. The data is also limited to only about two months in 2022, so the model has not had the opportunity to adjust for seasonal changes or long-term trends. We were also limited to using straight-line distance for each order, which does not fully capture the real-world distance a courier must traverse to deliver an order [@gibas2024bayesian]. Since we chose a decision tree rather than SVR for interpretability despite the SVR model scoring better on validation data, we only tuned a decision tree. It is possible that tuning an SVR model could have led to results that were strong enough to override the decision tree's interpretability. Finally, permutation importance shows which inputs the model relies on rather than what causes deliveries to take longer. Related inputs like order hour and traffic density can share importance with each other.
 
 Future analysis should be performed to study how our model performs on real, documented data collected over a longer period of time. Incorporating real-world travel distance rather than straight-line distance would also improve our model if feasible. Tuning other models, SVR or otherwise, could also show whether a more accurate model is worth losing the interpretability of a decision tree.
 
 # References
 
-1. Malik, G. (2022). Food Delivery Dataset. Kaggle. https://www.kaggle.com/datasets/gauravmalik26/food-delivery-dataset
-2. Hildebrandt, F. D., & Ulmer, M. W. (2022). Supervised learning for arrival time estimations in restaurant meal delivery. Transportation Science, 56(4), 1058–1084. https://doi.org/10.1287/trsc.2021.1095
-3. Yalçinkaya, E., & Hızıroğlu, O. A. (2024). A comparative analysis of machine learning models for time prediction in food delivery operations. Artificial Intelligence Theory and Applications, 4(1), 43–56. https://dergipark.org.tr/en/pub/aita/article/1459560
-4. Gibas, J., Pomykacz, J., & Baranowski, J. (2024). Bayesian modeling of travel times on the example of food delivery: Part 1—Spatial data analysis and processing. Electronics, 13(17), 3387. https://doi.org/10.3390/electronics13173387
-5. Binaykiya, T., Hu, X., & Cirit, O. (2022). DeepETA: How Uber predicts arrival times using deep learning. Uber Engineering Blog. https://www.uber.com/en-US/blog/deepeta-how-uber-predicts-arrival-times/
+::: {#refs}
+:::
