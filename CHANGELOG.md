@@ -21,3 +21,11 @@
 - **Peer review (reviewer: `@JerryZeng1220`, item 2):** Figure 5 had an unexplained gap from 00:00 to 08:00, and the accompanying text described the sharpest increase as occurring from 11:00 to 14:00 rather than from 10:00 to 11:00.
   Updated `scripts/exploratory_analysis.py` to save `results/order_hour_summary.csv` (tracked in `Makefile`) and plot Figure 5 chronologically across active service hours (`08:00–00:00`) with a subtitle noting that no orders are recorded between `00:01` and `08:09`. Updated the Figure 5 caption and report text using inline Python code to explain the overnight operating gap and accurately state that the sharpest jump is an 8-minute increase from 10:00 (19 min) to 11:00 (27 min), remaining elevated at 27–28 minutes from 11:00 to 14:00.
   Evidence: [#99](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/pull/99), [`scripts/exploratory_analysis.py` (L238–L310)](scripts/exploratory_analysis.py#L238-L310), [`analysis/food-delivery-time-regression.qmd` (L168–L170)](analysis/food-delivery-time-regression.qmd#L168-L170), [`Makefile` (L14–L18)](Makefile#L14-L18).
+
+- **Peer review (reviewer: `@hans102938`, item 1):** Code showed in the rendered report, including the setup code on the first page and the `pd.read_csv(...)` lines above Tables 1–3, which interrupted reading.
+  Set `echo: false` for every cell in `_quarto.yml`, so the report shows only the output of the code.
+  Evidence: [#111](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/pull/111), [`_quarto.yml`](_quarto.yml).
+
+- **Peer review (reviewer: `@hans102938`, item 2):** Tables 1–3 used raw variable names such as `target`, `dist_km`, `Age` and `dow`, and the day-of-week coding was not explained.
+  Replaced the variable names with readable labels (e.g. "Delivery time (minutes)", "Distance (km)", "Courier age (years)") and explained the day-of-week coding in its label ("Day of week (0 = Monday, 6 = Sunday)").
+  Evidence: [#111](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-18-Predicting-food-delivery-time/pull/111), [`analysis/food-delivery-time-regression.qmd`](analysis/food-delivery-time-regression.qmd).
