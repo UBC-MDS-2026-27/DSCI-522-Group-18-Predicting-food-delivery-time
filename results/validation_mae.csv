@@ -1,4 +1,0 @@
-Model,Validation MAE (min)
-Linear regression (baseline),4.786824
-Decision tree,4.202939
-SVR,4.020657
