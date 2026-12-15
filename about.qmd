@@ -15,8 +15,11 @@ I am a UBC Sauder BCom alumni joining the MDS program after working for 2 years 
 
 ## [Rachel Lee](https://github.com/rlee822)
 
-blank
+Rachel is a student in the Master of Data Science program at the University of British Columbia, 
+graduating in 2027. She has a background in sociology, which shaped her interest in using data
+to understand how people and systems behave. 
+She is interested in applying data science and machine learning in banking, and hopes to work as a machine learning engineer.
 
 ## [Shravan Chandra](https://github.com/shravnchandr)
 
-blank
+After studying engineering at PES University and working as a software and machine learning engineer at Bosch, I decided to pursue a Master of Data Science at UBC. I enjoy working on practical machine learning problems and building accessible tools that people can actually use.
