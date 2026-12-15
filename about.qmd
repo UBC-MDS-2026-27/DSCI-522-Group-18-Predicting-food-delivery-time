@@ -7,11 +7,11 @@ We are four students in the Master of Data Science program at the University of 
 
 ## [Steven Mou](https://github.com/Stevenm19)
 
-blank
+After studying Computer Science and Finance at the University of Waterloo, I decided to pursue a Master’s in  data science because data is the foundation of everything in this world. My previous work experiences as a developer/analyst working with financial data and my research experience in statistics made me realize how interesting and important real-world problem solving was and I’ve been delighted about how much it involves both statistics and programming ever since.
 
 ## [Owen Lin](https://github.com/owenlin926)
 
-blank
+I am a UBC Sauder BCom alumni joining the MDS program after working for 2 years as a Policy Analyst in the BC Government. Throughout my time as a Policy Analyst and during co-ops at Sauder, TRIUMF, Canucks Sports and Entertainment, and the Vancouver Fraser Port Authority, I always gravitated toward questions that required data to solve. I am here to specialize and make that data-driven problem solving a career.
 
 ## [Rachel Lee](https://github.com/rlee822)
 
