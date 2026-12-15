@@ -1,0 +1,25 @@
+---
+title: "About"
+format: html
+---
+
+We are four students in the Master of Data Science program at the University of British Columbia.
+
+## [Steven Mou](https://github.com/Stevenm19)
+
+After studying Computer Science and Finance at the University of Waterloo, I decided to pursue a Master’s in  data science because data is the foundation of everything in this world. My previous work experiences as a developer/analyst working with financial data and my research experience in statistics made me realize how interesting and important real-world problem solving was and I’ve been delighted about how much it involves both statistics and programming ever since.
+
+## [Owen Lin](https://github.com/owenlin926)
+
+I am a UBC Sauder BCom alumni joining the MDS program after working for 2 years as a Policy Analyst in the BC Government. Throughout my time as a Policy Analyst and during co-ops at Sauder, TRIUMF, Canucks Sports and Entertainment, and the Vancouver Fraser Port Authority, I always gravitated toward questions that required data to solve. I am here to specialize and make that data-driven problem solving a career.
+
+## [Rachel Lee](https://github.com/rlee822)
+
+Rachel is a student in the Master of Data Science program at the University of British Columbia, 
+graduating in 2027. She has a background in sociology, which shaped her interest in using data
+to understand how people and systems behave. 
+She is interested in applying data science and machine learning in banking, and hopes to work as a machine learning engineer.
+
+## [Shravan Chandra](https://github.com/shravnchandr)
+
+After studying engineering at PES University and working as a software and machine learning engineer at Bosch, I decided to pursue a Master of Data Science at UBC. I enjoy working on practical machine learning problems and building accessible tools that people can actually use.

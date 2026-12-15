@@ -31,7 +31,6 @@ MODEL_TABLES = \
 	results/model_metadata.csv
 MODEL_FIGURE = results/permutation_importance.png
 MODEL_FILE = models/delivery_time_model.joblib
-REPORT = analysis/food-delivery-time-regression.html
 ENV_FILES = pyproject.toml uv.lock
 
 # Remove a target if its recipe fails so invalid outputs are never reused.
@@ -137,30 +136,27 @@ $(MODEL_TABLES) $(MODEL_FIGURE) $(MODEL_FILE) &: \
 		--model-output models/delivery_time_model.joblib \
 		--seed 0
 
-# Render the self-contained Quarto HTML report from the source QMD, its BibTeX references,
-# and every table and figure it displays or reads values from.
-$(REPORT): \
+# Render the whole Quarto website into docs/: the homepage (README.md), the report
+# (HTML and PDF) and the about page. Prerequisites are every file the website reads.
+publish: docs/index.html
+
+docs/index.html: \
+	_quarto.yml \
+	index.qmd \
+	about.qmd \
+	README.md \
 	analysis/food-delivery-time-regression.qmd \
 	analysis/references.bib \
-	_quarto.yml \
 	$(EDA_TABLES) \
 	$(EDA_FIGURES) \
 	$(MODEL_TABLES) \
 	$(MODEL_FIGURE) \
 	$(ENV_FILES)
-	uv run --locked quarto render analysis/food-delivery-time-regression.qmd
+	uv run --locked quarto render
 
-# Publish the rendered report to docs/index.html for GitHub Pages.
-publish: docs/index.html
-
-docs/index.html: $(REPORT)
-	mkdir -p docs
-	cp $(REPORT) docs/index.html
-	touch docs/.nojekyll
-
-# Delete all pipeline-generated files while keeping docs/ for GitHub Pages.
+# Delete everything make all creates, including the website in docs/.
 clean:
 	rm -f $(RAW_DATA) $(VALIDATED_DATA) $(SPLIT_DATA) $(CLEAN_DATA) \
 		$(VALIDATION_CHECKS) $(EDA_TABLES) $(EDA_FIGURES) \
-		$(MODEL_TABLES) $(MODEL_FIGURE) $(MODEL_FILE) $(REPORT)
-	rm -rf analysis/food-delivery-time-regression_files .quarto
+		$(MODEL_TABLES) $(MODEL_FIGURE) $(MODEL_FILE)
+	rm -rf docs analysis/food-delivery-time-regression_files .quarto

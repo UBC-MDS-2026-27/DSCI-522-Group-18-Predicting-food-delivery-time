@@ -161,13 +161,13 @@ docker compose pull
 
 Then merge the branch into `main` in a pull request.
 
-### Publishing the report
+### Publishing the website
 
-The report on GitHub Pages is a copy of the rendered report in `docs/index.html`.
-Each time you re-render the report, copy it there again, commit and push:
+The project website on GitHub Pages (homepage, report in HTML and PDF, and about page) is rendered into `docs/`.
+After changing the analysis or any page, rebuild it, then commit and push `docs/`:
 
 ``` bash
-cp analysis/food-delivery-time-regression.html docs/index.html
+docker compose run --rm analysis-env make publish
 ```
 
 ### Use of generative AI
